@@ -826,31 +826,29 @@ h1{font-size:17px;font-weight:700;color:#111}
     <div class="ramp-toggle-row">
       <div class="ct" style="margin-bottom:0">Pro-Rated Pricing</div>
       <div style="display:flex;align-items:center;gap:8px">
-        <span style="font-size:11px;color:#6b7280">Enable</span>
+        <span style="font-size:11px;color:#6b7280">Summary bar</span>
         <div class="toggle-sw" id="prorateToggle" onclick="toggleProrate()"></div>
       </div>
     </div>
-    <div id="prorateBody" style="display:none">
-      <div style="font-size:11px;color:#6b7280;margin-bottom:10px">Align the contract start to a future renewal date or budget cycle. Pro-rated SaaS = Annual ÷ 12 × months. Implementation fee stays full.</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
-        <div class="fg" style="margin-bottom:0">
-          <label>Target Alignment Date</label>
-          <input type="date" id="prorateDate" oninput="onProrateDateChange()" style="padding:5px 8px;border:1px solid #d1d5db;border-radius:5px;font-size:12px">
-        </div>
-        <div class="fg" style="margin-bottom:0">
-          <label>Months in Pro-Rated Period</label>
-          <input type="number" id="prorateMonths" value="" min="1" max="11" step="1" placeholder="1–11" oninput="onProrateMonthsChange()" style="padding:5px 8px;border:1px solid #d1d5db;border-radius:5px;font-size:12px;width:80px">
-        </div>
+    <div id="prorateBody" style="display:block">
+      <div style="font-size:11px;color:#6b7280;margin-bottom:10px">Two kinds of date below: <strong>one</strong> fiscal-year start for the whole deal, and <strong>one start date per module</strong>. Each module&rsquo;s Year 1 pro-rates from its start date up to the fiscal-year start, then renews full and aligned. Each module defaults to starting on the fiscal-year start (a full first year) — set an earlier start date for any module that goes live mid-year and it pro-rates automatically. Implementation stays full.</div>
+      <div style="background:#ede9fe;border:1px solid #c4b5fd;border-radius:8px;padding:8px 10px;margin-bottom:12px">
+        <label style="display:block;font-size:11px;font-weight:700;color:#5b21b6;margin-bottom:3px">① Fiscal-year start date <span style="font-weight:400;color:#7c3aed">— the whole deal aligns &amp; renews to this date (e.g., Sep 1)</span></label>
+        <input type="date" id="prorateDate" oninput="onFyStartChange()" style="padding:5px 8px;border:1px solid #a78bda;border-radius:5px;font-size:12px;max-width:200px">
       </div>
-      <div style="background:#f5f3ff;border-radius:8px;padding:0.75rem;font-size:12px">
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-          <div><div style="font-size:10px;color:#7c3aed;font-weight:700;text-transform:uppercase;margin-bottom:2px">Annual Rate</div><div style="font-weight:700;color:#4c1d95" id="prorateFullArr">—</div></div>
-          <div><div style="font-size:10px;color:#7c3aed;font-weight:700;text-transform:uppercase;margin-bottom:2px">Monthly Rate</div><div style="font-weight:700;color:#4c1d95" id="prorateMonthlyRate">—</div></div>
-          <div><div style="font-size:10px;color:#7c3aed;font-weight:700;text-transform:uppercase;margin-bottom:2px">Pro-rated SaaS</div><div style="font-weight:700;color:#4c1d95" id="prorateArr">—</div></div>
+      <div style="font-size:11px;font-weight:700;color:#5b21b6;margin-bottom:4px">② Start (go-live) date for each module <span style="font-weight:400;color:#7c3aed">— when that module turns on</span></div>
+      <div style="display:grid;grid-template-columns:1.3fr 1fr 0.7fr 1fr;gap:8px;font-size:9.5px;color:#7c3aed;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;padding-bottom:4px;border-bottom:1px solid #ddd6fe">
+        <div>Module</div><div>This module&rsquo;s start date</div><div style="text-align:center">Months</div><div style="text-align:right">Year 1 (pro-rated)</div>
+      </div>
+      <div id="prorateModules"></div>
+      <div style="background:#f5f3ff;border-radius:8px;padding:0.75rem;font-size:12px;margin-top:10px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div><div style="font-size:10px;color:#7c3aed;font-weight:700;text-transform:uppercase;margin-bottom:2px">Pro-rated Year 1 SaaS</div><div style="font-weight:700;color:#4c1d95" id="prorateArr">—</div></div>
+          <div><div style="font-size:10px;color:#7c3aed;font-weight:700;text-transform:uppercase;margin-bottom:2px">Implementation (full)</div><div style="font-weight:700;color:#4c1d95" id="prorateImpl">—</div></div>
         </div>
         <div style="border-top:1px solid #ddd6fe;margin-top:8px;padding-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <div><div style="font-size:10px;color:#7c3aed;font-weight:700;text-transform:uppercase;margin-bottom:2px">Implementation (full)</div><div style="font-weight:700;color:#4c1d95" id="prorateImpl">—</div></div>
           <div style="background:#ede9fe;border-radius:5px;padding:4px 8px"><div style="font-size:10px;color:#7c3aed;font-weight:700;text-transform:uppercase;margin-bottom:2px">Total at Signing</div><div style="font-size:15px;font-weight:700;color:#4c1d95" id="prorateTotal">—</div></div>
+          <div><div style="font-size:10px;color:#7c3aed;font-weight:700;text-transform:uppercase;margin-bottom:2px">Renewal (full year, aligned)</div><div style="font-weight:700;color:#4c1d95" id="prorateRenewal">—</div></div>
         </div>
       </div>
     </div>
@@ -1131,7 +1129,7 @@ function calc(){
   st={e,tier,rc,term,mOpt,mobFee,mobEnable,implNet,implBase,implIncl,saasGross,saasNet,annualNet,year1,totalDiscount,totalSaasDisc,rows,termDisc,termPct,sDisc,cDisc,eDisc,sPct,cPct,ePct,iPct,iDisc,bundleInfo,bundleDisc,modCount:selMods.length,annualTotalNet:annualNet};
   if(document.getElementById('rampCard') && document.getElementById('rampCard').style.display==='block') renderRampTable();
   if(pilotEnabled) renderPilot();
-  if(prorateEnabled) renderProrate();
+  renderProrate();
   const mEnRow=document.getElementById('mobileEnableRow');
   if(mEnRow) mEnRow.style.display=document.getElementById('mobile').value==='none'?'none':'flex';
 }
@@ -1791,7 +1789,7 @@ function calcCoop(){
   coopSt={co,rc,term,implIncl,discPct,termPct,base,perStu,gross,discBase,annualArr,implFee:implFeeNet,year1,totalDiscAmt,aeDiscAmt,termDiscAmt,maxDisc,overMax,coopSDisc,coopIDiscAmt};
   if(document.getElementById('rampCard') && document.getElementById('rampCard').style.display==='block') renderRampTable();
   if(pilotEnabled) renderPilot();
-  if(prorateEnabled) renderProrate();
+  renderProrate();
   const mEnRow=document.getElementById('mobileEnableRow');
   if(mEnRow) mEnRow.style.display=document.getElementById('mobile').value==='none'?'none':'flex';
 }
@@ -2252,11 +2250,17 @@ function getPilotState(){
 // PRO-RATED PRICING
 // ═══════════════════════════════════════════════════════════
 let prorateEnabled = false;
+let prorateGoLive = {};   // module key -> explicit go-live ISO date; default = today
+let _prorateSig = '';
+function _todayISO(){ const t=new Date(); t.setHours(0,0,0,0); return t.toISOString().slice(0,10); }
+function _nextFYStart(goLive, fyDate){ const m=fyDate.getMonth(), d=fyDate.getDate(); let nx=new Date(goLive.getFullYear(), m, d); if(nx<=goLive) nx=new Date(goLive.getFullYear()+1, m, d); return nx; }
+function _monthsCap(from,to){ const months=(to.getFullYear()-from.getFullYear())*12+(to.getMonth()-from.getMonth()); const dayFrac=(to.getDate()-from.getDate())/30; const raw=Math.round((months+dayFrac)*2)/2; return Math.max(0, Math.min(12, raw)); }
+function _prorateModuleList(){ if(currentMode==='coop'){ const a=(typeof coopSt!=='undefined'&&coopSt&&coopSt.annualArr)||0; return a>0?[{key:'IEP',name:'IEP (Special Education)',annual:Math.round(a)}]:[]; } const rows=(typeof st!=='undefined'&&st&&st.rows)||[]; return rows.map(r=>({key:String(r.mod),name:String(r.mod),annual:Math.round(r.net!=null?r.net:(r.gross||0))})); }
 
 function toggleProrate(){
   prorateEnabled = !prorateEnabled;
   document.getElementById('prorateToggle').classList.toggle('on', prorateEnabled);
-  document.getElementById('prorateBody').style.display = prorateEnabled ? 'block' : 'none';
+  document.getElementById('prorateBody').style.display = 'block';
   document.getElementById('prorateStickyBox').classList.toggle('show', prorateEnabled);
   // Mutually exclusive with pilot
   if(prorateEnabled && pilotEnabled){
@@ -2274,7 +2278,7 @@ function toggleProrate(){
       if(sep1 <= today) sep1 = new Date(today.getFullYear()+1, 8, 1);
       document.getElementById('prorateDate').value = sep1.toISOString().slice(0,10);
     }
-    onProrateDateChange();
+    _prorateSig=''; renderProrate();
   } else {
     clearProrateSticky();
   }
@@ -2297,66 +2301,60 @@ function getMonthsBetween(from, to){
   return raw;
 }
 
-function onProrateDateChange(){
-  const dateVal = document.getElementById('prorateDate').value;
-  if(!dateVal) return;
-  const target = new Date(dateVal);
-  const today  = new Date();
-  today.setHours(0,0,0,0);
-  if(target <= today){ renderProrate(); return; }
-  const months = getMonthsBetween(today, target);
-  document.getElementById('prorateMonths').value = months;
-  renderProrate();
-}
-
-function onProrateMonthsChange(){
-  const months = parseFloat(document.getElementById('prorateMonths').value)||0;
-  if(months < 1 || months > 11) return;
-  // Update date to match months from today
-  const today = new Date();
-  const target = new Date(today);
-  target.setMonth(target.getMonth() + Math.round(months));
-  // Set to first of that month for clean alignment
-  target.setDate(1);
-  document.getElementById('prorateDate').value = target.toISOString().slice(0,10);
-  renderProrate();
-}
+function onFyStartChange(){ _prorateSig=''; renderProrate(); }
+function onProrateGoLive(mod, val){ if(val) prorateGoLive[mod]=val; else delete prorateGoLive[mod]; renderProrate(); }
 
 function getProrateState(){
-  if(!prorateEnabled) return null;
-  const months   = parseFloat(document.getElementById('prorateMonths').value)||0;
-  const dateVal  = document.getElementById('prorateDate').value;
-  const fullArr  = currentMode==='coop' ? (coopSt.annualArr||0) : (st.annualTotalNet||0);
-  const implAmt  = currentMode==='coop' ? (coopSt.implFee||0)
-                                         : (st.implIncl ? (st.implNet||0) : 0);
-  const mobEnable= currentMode==='coop' ? 0 : (st.mobEnable||0);
+  const dateVal = document.getElementById('prorateDate').value;
+  const fyDate  = dateVal ? new Date(dateVal+'T12:00:00') : null;
+  const today   = _todayISO();
+  const modules = _prorateModuleList().map(m=>{
+    const goLive = prorateGoLive[m.key] || dateVal || today;
+    let months = 12, stub = m.annual;
+    if(fyDate){ const gl=new Date(goLive+'T12:00:00'); months=_monthsCap(gl, _nextFYStart(gl, fyDate)); stub=Math.round(m.annual*months/12); }
+    return { key:m.key, name:m.name, annual:m.annual, goLive, months, stub };
+  });
+  const prorateArr = modules.reduce((a,x)=>a+x.stub,0);
+  const fullArr    = modules.reduce((a,x)=>a+x.annual,0);
+  const implAmt  = currentMode==='coop' ? ((typeof coopSt!=='undefined'&&coopSt&&coopSt.implFee)||0)
+                                         : ((typeof st!=='undefined'&&st&&st.implIncl) ? (st.implNet||0) : 0);
+  const mobEnable= currentMode==='coop' ? 0 : ((typeof st!=='undefined'&&st&&st.mobEnable)||0);
   const oneTime  = implAmt + mobEnable;
-  const monthly  = fullArr / 12;
-  const prorateArr = Math.round(monthly * months);
   const total    = prorateArr + oneTime;
-  return { months, dateVal, fullArr, implAmt, mobEnable, oneTime, monthly, prorateArr, total };
+  const months   = fullArr>0 ? Math.round(prorateArr/fullArr*120)/10 : 12;
+  return { months, dateVal, fullArr, implAmt, mobEnable, oneTime, monthly:fullArr/12, prorateArr, total, modules };
 }
 
 function renderProrate(){
-  if(!prorateEnabled) return;
+  const dEl=document.getElementById('prorateDate');
+  if(dEl && !dEl.value){ const t=new Date(); let s=new Date(t.getFullYear(),8,1); if(s<=t) s=new Date(t.getFullYear()+1,8,1); dEl.value=s.toISOString().slice(0,10); }
   const p = getProrateState();
   if(!p) return;
-
-  // Card display
-  document.getElementById('prorateFullArr').textContent   = fmtC(p.fullArr);
-  document.getElementById('prorateMonthlyRate').textContent = fmtC(p.monthly) + '/mo';
-  document.getElementById('prorateArr').textContent        = fmtC(p.prorateArr);
-  document.getElementById('prorateImpl').textContent       = p.oneTime>0 ? fmtC(p.oneTime) : '—';
-  document.getElementById('prorateTotal').textContent      = fmtC(p.total);
-
-  // Sticky bar
-  document.getElementById('prorateStickyMonths').textContent = p.months % 1 === 0 ? p.months : p.months.toFixed(1);
-  document.getElementById('prorateStickyDate').textContent   = p.dateVal ? new Date(p.dateVal+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—';
-  document.getElementById('prorateStickyArr').textContent    = fmtC(p.prorateArr);
-  document.getElementById('prorateStickyImpl').textContent   = p.oneTime>0 ? fmtC(p.oneTime) : 'Waived';
-  document.getElementById('prorateStickyTotal').textContent  = fmtC(p.total);
-  document.getElementById('prorateStickyPeriod').textContent = p.months + (p.months===1?' month':' months');
-  document.getElementById('prorateStickyRenewal').textContent= fmtC(p.fullArr);
+  const fx = (typeof fmtC==='function') ? fmtC : fmt;
+  const set=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
+  const wrap = document.getElementById('prorateModules');
+  const sig = p.modules.map(m=>m.key).join('|');
+  if(wrap && sig !== _prorateSig){
+    _prorateSig = sig;
+    wrap.innerHTML = p.modules.map(m=>'<div style="display:grid;grid-template-columns:1.3fr 1fr 0.7fr 1fr;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #ede9fe">'
+      +'<div style="font-weight:600;color:#4c1d95;font-size:12px">'+m.name+'<div style="font-size:10px;color:#7c3aed;font-weight:400">'+fx(m.annual)+'/yr</div></div>'
+      +'<input type="date" value="'+m.goLive+'" oninput="onProrateGoLive(\''+String(m.key).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+'\', this.value)" style="padding:4px 6px;border:1px solid #d1d5db;border-radius:5px;font-size:11px">'
+      +'<div style="font-size:11px;color:#6d28d9;text-align:center" id="prorateMo_'+m.key+'">'+m.months+'</div>'
+      +'<div style="font-weight:700;color:#4c1d95;text-align:right;font-size:12px" id="prorateStub_'+m.key+'">'+fx(m.stub)+'</div></div>').join('');
+  } else if(wrap){
+    p.modules.forEach(m=>{ const mo=document.getElementById('prorateMo_'+m.key); if(mo) mo.textContent=m.months; const sb=document.getElementById('prorateStub_'+m.key); if(sb) sb.textContent=fx(m.stub); });
+  }
+  set('prorateArr', fx(p.prorateArr));
+  set('prorateImpl', p.oneTime>0 ? fx(p.oneTime) : '—');
+  set('prorateTotal', fx(p.total));
+  set('prorateRenewal', fx(p.fullArr));
+  set('prorateStickyMonths', 'per-module');
+  set('prorateStickyDate', p.dateVal ? new Date(p.dateVal+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—');
+  set('prorateStickyArr', fx(p.prorateArr));
+  set('prorateStickyImpl', p.oneTime>0 ? fx(p.oneTime) : 'Waived');
+  set('prorateStickyTotal', fx(p.total));
+  set('prorateStickyPeriod', 'Year 1 (aligned)');
+  set('prorateStickyRenewal', fx(p.fullArr));
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -3948,6 +3946,7 @@ function buildDistrictExhibit(d,blocks,H1,H2,P,TBL){
   if(aDisc>0) aRows.push([discLabel(d.mobile.discountOn&&d.mobile.discount>0),"","","N/A",m2(-aDisc)]);
   if(d.implementation.included){ if(d.implementation.net<d.implementation.base){ aRows.push([d.implementation.net<=0?"Less: Implementation Fee — Waived":"Implementation Fee (discounted)",m2(d.implementation.base),d.implementation.net<=0?"Waived":"Onboarding, configuration, go-live","N/A",m2(d.implementation.net)]); } else { aRows.push(["Implementation Fee (One-Time)","","Onboarding, configuration, go-live","N/A",m2(d.implementation.base)]); } }
   else aRows.push(["Less: Implementation Fee — Waived",m2(d.implementation.base),"Waived","N/A","$0.00"]);
+  if(d.customLines&&d.customLines.length){ d.customLines.forEach(function(l){ var amt=Math.abs(l.amount||0); if(!amt||!(l.desc||"").trim()) return; var isD=l.type&&l.type.indexOf("discount")===0; var isAnn=l.type&&l.type.indexOf("annual")>=0; aRows.push([(isD?"Less: ":"")+l.desc, "", (isAnn?"Annual":"One-time"), (isAnn?"12 months":"N/A"), m2(isD?-amt:amt)]); }); }
   aRows.push({tot:true,cells:[(B.length?"Total Due Upon PO Issuance / Contract Start (Schedule A)":"Total Due Upon PO Issuance / Contract Start"),"","","",m2(d.totals.schedATotal)]});
   TBL({kind:"fee",head:head,rows:aRows});
   // Schedule B
@@ -3990,6 +3989,7 @@ function buildCoopExhibit(d,blocks,H1,H2,P,TBL){
   if(c.scheduleB) rows.push(["Year 1 IEP (prorated, "+c.months+" mo from GA est. "+gaLbl+")",m2(c.prorated)]);
   if(d.implementation.included) rows.push(["Implementation (One-Time, net)",m2(d.implementation.net)]);
   else rows.push(["Implementation Fee — Waived","$0.00"]);
+  if(d.customLines&&d.customLines.length){ d.customLines.forEach(function(l){ var amt=Math.abs(l.amount||0); if(!amt||!(l.desc||"").trim()) return; var isD=l.type&&l.type.indexOf("discount")===0; rows.push([(isD?"Less: ":"")+l.desc, m2(isD?-amt:amt)]); }); }
   rows.push({tot:true,cells:["Year 1 Total",m2(d.totals.combinedY1)]});
   TBL({kind:"fee",head:head,rows:rows});
 
@@ -4196,14 +4196,18 @@ function proposalDeal(mode){
     if(!(typeof coopSt!=="undefined"&&coopSt&&coopSt.co)) return null;
     var CT=window.COOP_T||{start:{m:7,y:today.getFullYear()},ga:{m:7,y:today.getFullYear()}};
     var yc=parseInt(coopSt.term)||1;
-    return coopDeal({buyer:{name:coopSt.co.name,addr1:gv("cpAddr"),cityStateZip:gv("cpCity"),attn:gv("cpContact"),email:gv("cpEmail"),phone:gv("cpPhone"),taxCert:""},rep:{name:gv("cpRep"),email:gv("cpRepEmail")},governingState:"Texas",soNumber:"",orderDate:od,effDate:"",startMonth:CT.start.m,startYear:CT.start.y,showYears:yc,uplifts:upl(yc),coopStart:CT.start,coopGA:CT.ga});
+    var _cdeal=coopDeal({buyer:{name:coopSt.co.name,addr1:gv("cpAddr"),cityStateZip:gv("cpCity"),attn:gv("cpContact"),email:gv("cpEmail"),phone:gv("cpPhone"),taxCert:""},rep:{name:gv("cpRep"),email:gv("cpRepEmail")},governingState:"Texas",soNumber:"",orderDate:od,effDate:"",startMonth:CT.start.m,startYear:CT.start.y,showYears:yc,uplifts:upl(yc),coopStart:CT.start,coopGA:CT.ga});
+    try{ if(typeof getCustomTotals==="function"){ var _ct=getCustomTotals(); if(_ct&&_ct.lines&&_ct.lines.length){ _cdeal.customLines=_ct.lines.slice(); } } }catch(_e){}
+    return _cdeal;
   }
   if(!(typeof st!=="undefined"&&st&&st.rows&&st.rows.length&&currentDistrict)) return null;
   var RO=window.ROLLOUT||{start:{m:7,y:today.getFullYear()},mobileDiscount:true,pil:{}};
   var e={m:(RO.start.m+11)%12,y:RO.start.y+((RO.start.m+11)>=12?1:0)};
   var pil={}; Object.keys(RO.pil).forEach(function(k){var p=RO.pil[k];pil[k]={sm:p.sm,sy:p.sy,em:e.m,ey:e.y,b:p.b};});
   var yd=parseInt(st.term)||1;
-  return districtDeal({buyer:{name:currentDistrict.name,addr1:gv("pAddr"),cityStateZip:gv("pCity"),attn:gv("pContact"),email:gv("pEmail"),phone:gv("pPhone"),taxCert:""},rep:{name:gv("pRep"),email:gv("pRepEmail")},governingState:"Texas",soNumber:"",orderDate:od,effDate:"",startMonth:RO.start.m,startYear:RO.start.y,mobileDiscount:RO.mobileDiscount,showYears:yd,uplifts:upl(yd),pil:pil});
+  var _deal=districtDeal({buyer:{name:currentDistrict.name,addr1:gv("pAddr"),cityStateZip:gv("pCity"),attn:gv("pContact"),email:gv("pEmail"),phone:gv("pPhone"),taxCert:""},rep:{name:gv("pRep"),email:gv("pRepEmail")},governingState:"Texas",soNumber:"",orderDate:od,effDate:"",startMonth:RO.start.m,startYear:RO.start.y,mobileDiscount:RO.mobileDiscount,showYears:yd,uplifts:upl(yd),pil:pil});
+  try{ if(typeof getCustomTotals==="function"){ var _ct=getCustomTotals(); if(_ct&&_ct.lines&&_ct.lines.length){ _deal.customLines=_ct.lines.slice(); var _add=Math.round((_ct.annual+_ct.onetime)*100)/100; _deal.totals.schedATotal=Math.round((_deal.totals.schedATotal+_add)*100)/100; _deal.totals.combinedY1=Math.round((_deal.totals.combinedY1+_add)*100)/100; _deal.oneTime=Math.round(((_deal.oneTime||0)+_ct.onetime)*100)/100; } } }catch(_e){}
+  return _deal;
 }
 function openProposal(){
   var mode=(typeof currentMode!=="undefined")?currentMode:"district";
@@ -4300,7 +4304,7 @@ function openMSA(){
     '<label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:600;color:#374151"><input type="checkbox" id="msaMobDisc" checked style="width:auto;margin:0"> Apply bundle discount to annual mobile</label>'+
     '<label>Reference years to show (independent of term discount)</label><input id="msaYears" type="number" min="1" max="6" value="'+defYears+'">'+
     '<label>Renewal uplift % per year (Year 2 onward)</label><div id="msaUpliftBox" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:9px"></div>'+
-    (mode!=="coop"?('<h4>Per-module billing dates &amp; schedule</h4><div style="font-size:11.5px;color:#5c6a7d;margin-bottom:8px">Seeded from the Rollout Timeline on the quote. Months are counted inclusively. Check “Bill on GA” to move a not-yet-GA module to Schedule B.</div>'+pillars):('<h4>IEP go-live (co-op)</h4><div style="font-size:11.5px;color:#5c6a7d;margin-bottom:8px">Co-ops purchase IEP only. If go-live is after contract start, Year 1 IEP is prorated and billed on GA certification (Schedule B).</div><div class="row"><div><label>Go-live month</label><select id="msaCoopGAM">'+moOpts(CT?CT.ga.m:11)+'</select></div><div><label>&nbsp;</label><input id="msaCoopGAY" type="number" value="'+(CT?CT.ga.y:yr)+'"></div></div>'))+
+    (mode!=="coop"?('<h4>Per-module billing dates &amp; schedule</h4><div style="font-size:11.5px;color:#5c6a7d;margin-bottom:8px">Seeded from the Rollout Timeline on the quote. Months are counted inclusively. Check “Bill on GA” to move a not-yet-GA module to Schedule B.</div>'+pillars):('<h4>IEP go-live (co-op)</h4><div style="font-size:11.5px;color:#5c6a7d;margin-bottom:8px">Co-ops purchase IEP only. If go-live is after the fiscal-year start, Year 1 IEP is prorated and billed on GA certification (Schedule B).</div><div class="row"><div><label>Go-live month</label><select id="msaCoopGAM">'+moOpts(CT?CT.ga.m:11)+'</select></div><div><label>&nbsp;</label><input id="msaCoopGAY" type="number" value="'+(CT?CT.ga.y:yr)+'"></div></div>'))+
     '<h4>Buyer info</h4><div style="font-size:11.5px;color:#5c6a7d">Pulled from the proposal fields on the quote. Edit those fields and reopen to refresh.</div>';
   document.querySelectorAll(".gaP").forEach(function(p){
     function upd(){ var sm=+p.querySelector(".pSM").value,sy=+p.querySelector(".pSY").value,em=+p.querySelector(".pEM").value,ey=+p.querySelector(".pEY").value; var mo=(ey-sy)*12+(em-sm)+1; if(mo<0)mo=0; if(mo>12)mo=12; p.querySelector(".pMonths").textContent=mo+" mo"; recompute(); }
@@ -4382,9 +4386,9 @@ function ensureCard(){
   var card=document.createElement("div"); card.id="rolloutCard";
   card.style.cssText="margin-top:10px;border:1px solid #e5e7eb;border-radius:10px;background:#fff;padding:12px 14px";
   card.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px"><div style="font-weight:800;font-size:13px;color:#1F3A5F">📅 Pillars — Counts &amp; Rollout</div>'+
-    '<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="color:#6b7280">Contract start</span><select id="roStartM">'+mo(window.ROLLOUT.start.m)+'</select><input id="roStartY" type="number" style="width:70px" value="'+window.ROLLOUT.start.y+'"></div></div>'+
+    '<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="color:#6b7280">Fiscal-year start</span><select id="roStartM">'+mo(window.ROLLOUT.start.m)+'</select><input id="roStartY" type="number" style="width:70px" value="'+window.ROLLOUT.start.y+'"></div></div>'+
     '<div id="roRows"></div>'+
-    '<div style="font-size:11px;color:#6b7280;margin-top:6px">Set each module’s student count and go‑live date here. Year 1 bills from the start date through the end of the contract year; GA‑pending modules bill on certification (Schedule B). Counts and dates flow into Generate MSA. Date defaults come from the GA‑target config in the rollout script; blank count = auto from district.</div>';
+    '<div style="font-size:11px;color:#6b7280;margin-top:6px">Set your fiscal-year start once (the contract anchor), then each module’s go-live date. Year 1 pro-rates from each module’s go-live through the end of that fiscal year, so every module renews aligned to your fiscal year. Counts and dates flow into Generate MSA. GA-pending modules bill on certification (Schedule B). Blank count = auto from district.</div>';
   sh.insertAdjacentElement("afterend",card);
   document.getElementById("roStartM").onchange=onStart;
   document.getElementById("roStartY").oninput=onStart;
@@ -4405,7 +4409,7 @@ function renderRows(){
     return '<div class="roRow" data-mod="'+m+'" style="display:grid;grid-template-columns:42px 78px 1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f1f5f9">'+
       '<div style="font-weight:700;font-size:13px">'+m+'</div>'+
       '<input class="roCnt" type="number" min="0" value="'+cv+'" placeholder="#" title="Student count (blank = auto from district)" style="width:100%;padding:3px 6px;border:1px solid #d1d5db;border-radius:5px;font-size:12px">'+
-      '<div style="display:grid;grid-template-columns:auto 1fr 64px;gap:6px;align-items:center"><span style="font-size:11px;color:#6b7280">Start</span><select class="roM">'+mo(p.sm)+'</select><input class="roY" type="number" value="'+p.sy+'"></div>'+
+      '<div style="display:grid;grid-template-columns:auto 1fr 64px;gap:6px;align-items:center"><span style="font-size:11px;color:#6b7280">Go-live</span><select class="roM">'+mo(p.sm)+'</select><input class="roY" type="number" value="'+p.sy+'"></div>'+
       '<div class="roMo" style="font-size:12px;font-weight:700;min-width:78px;text-align:right;color:'+(n>=12?"#16a34a":(n<=0?"#dc2626":"#b4690e"))+'">'+n+' mo in Yr1</div>'+
       '<label style="font-size:11px;font-weight:600;color:#6b7280;white-space:nowrap"><input type="checkbox" class="roB"'+(p.b?" checked":"")+'> GA‑pending</label>'+
     '</div>';
@@ -4449,9 +4453,9 @@ function ensureCoopCard(){
   var sh=document.querySelector(".sticky-header"); if(!sh||document.getElementById("coopCard")) return;
   var card=document.createElement("div"); card.id="coopCard"; card.style.cssText="display:none;margin-top:10px;border:1px solid #e5e7eb;border-radius:10px;background:#fff;padding:12px 14px";
   card.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px"><div style="font-weight:800;font-size:13px;color:#6d28d9">🤝 Co-op IEP Rollout</div>'+
-    '<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="color:#6b7280">Contract start</span><select id="coopStartM">'+mo(window.COOP_T.start.m)+'</select><input id="coopStartY" type="number" style="width:70px" value="'+window.COOP_T.start.y+'"></div></div>'+
+    '<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="color:#6b7280">Fiscal-year start</span><select id="coopStartM">'+mo(window.COOP_T.start.m)+'</select><input id="coopStartY" type="number" style="width:70px" value="'+window.COOP_T.start.y+'"></div></div>'+
     '<div id="coopRows"></div>'+
-    '<div style="font-size:11px;color:#6b7280;margin-top:6px">Co-ops purchase IEP only. If go-live is after contract start, Year 1 IEP is prorated and billed on GA certification (Schedule B). This date flows into Generate MSA.</div>';
+    '<div style="font-size:11px;color:#6b7280;margin-top:6px">Co-ops purchase IEP only. If go-live is after the fiscal-year start, Year 1 IEP is prorated and billed on GA certification (Schedule B). This date flows into Generate MSA.</div>';
   sh.insertAdjacentElement("afterend",card);
   document.getElementById("coopStartM").onchange=function(){window.COOP_T.start.m=+this.value;update();};
   document.getElementById("coopStartY").oninput=function(){window.COOP_T.start.y=+this.value;update();};

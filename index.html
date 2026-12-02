@@ -4033,9 +4033,12 @@ function districtDeal(ui){
   var mobDisc=(ui.mobileDiscount&&mobileAnnual>0)?Math.round(mobileAnnual*effRate*100)/100:0;
   var pillars=rows.map(function(r){
     var pu=(ui.pil&&ui.pil[r.mod])||{};
-    var sm=parseInt(pu.sm), sy=parseInt(pu.sy), em=parseInt(pu.em), ey=parseInt(pu.ey);
-    if(isNaN(sm)){sm=startM;sy=startY;} if(isNaN(em)){em=endM;ey=endY;}
-    var months=(ey-sy)*12+(em-sm)+1; if(months<0)months=0; if(months>12)months=12;
+    var sm=parseInt(pu.sm), sy=parseInt(pu.sy);
+    if(isNaN(sm)){sm=startM;sy=startY;}
+    // Year 1 = stub from this module's go-live to the next fiscal-year start (the alignment anchor).
+    // Pure month offset so it prorates correctly whether go-live is before OR after the fiscal start.
+    var months=((startM - sm + 11)%12)+1;
+    var _ei=sm+(months-1); var em=_ei%12, ey=sy+Math.floor(_ei/12);
     var grossPro=Math.round(r.gross*months/12*100)/100;
     var netPro=Math.round(r.net*months/12*100)/100;
     return {key:r.mod,name:PNAME[r.mod]||(r.mod+" License"),base:r.base,per:r.ps,students:r.cnt,gross:r.gross,net:r.net,
@@ -4374,7 +4377,7 @@ window.ROLLOUT={ start:{m:7,y:now.getFullYear()}, mobileDiscount:true, pil:{} };
 window.COOP_T={ start:{m:7,y:now.getFullYear()}, ga:{m:(GA_TARGETS.IEP&&GA_TARGETS.IEP.y!=null?GA_TARGETS.IEP.m:7), y:(GA_TARGETS.IEP&&GA_TARGETS.IEP.y!=null?GA_TARGETS.IEP.y:now.getFullYear())} };
 function termEnd(){ var s=window.ROLLOUT.start; return {m:(s.m+11)%12, y:s.y+((s.m+11)>=12?1:0)}; }
 function seed(m){ var g=GA_TARGETS[m]||{m:null,y:null,b:false}; var s=window.ROLLOUT.start; return {sm:(g.y==null?s.m:g.m),sy:(g.y==null?s.y:g.y),b:!!g.b}; }
-function monthsIn(p){ var e=termEnd(); var n=(e.y-p.sy)*12+(e.m-p.sm)+1; if(n<0)n=0; if(n>12)n=12; return n; }
+function monthsIn(p){ var fs=window.ROLLOUT.start.m; var n=((fs-(+p.sm)+11)%12)+1; return n; }
 function mods(){ return (typeof selMods!=="undefined"&&selMods)?selMods.slice():[]; }
 
 var _sig="";

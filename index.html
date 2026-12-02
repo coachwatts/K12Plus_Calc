@@ -64,7 +64,7 @@ input:checked+.slider:before{transform:translateX(16px)}
 .card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:1rem 1.25rem}
 .ct{font-size:13px;font-weight:700;color:#111;margin-bottom:0.75rem}
 .sticky-header{position:sticky;top:0;z-index:50;background:#fff;padding-top:1.25rem;padding-bottom:0.85rem;margin-top:-1.25rem;border-bottom:1px solid #f0f2f8}
-.sg{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:10px}
+.sg{display:grid;grid-template-columns:1fr 1fr 1fr 1.25fr 1fr;gap:10px}
 .sc{border:1px solid #e5e7eb;border-radius:8px;padding:0.65rem 1rem}
 .sl{font-size:11px;color:#9ca3af;margin-bottom:3px}
 .sv{font-size:19px;font-weight:700;color:#111}
@@ -645,6 +645,7 @@ h1{font-size:17px;font-weight:700;color:#111}
   <div class="sg" style="margin-top:0.85rem">
     <div class="sc" style="background:#eff6ff;border:1px solid #bfdbfe"><div class="sl" style="color:#3b82f6">Annual Recurring (net)</div><div class="sv blue" id="annualSaaS">—</div></div>
     <div class="sc" style="background:#f5f3ff;border:1px solid #ddd6fe"><div class="sl" style="color:#7c3aed">Monthly (net)</div><div class="sv" style="color:#6d28d9" id="monthlyRecurring">—</div></div>
+    <div class="sc" style="background:#fff7ed;border:1px solid #fed7aa"><div class="sl" style="color:#ea580c">One-Time Fees</div><div class="sv" style="color:#c2410c" id="oneTimeFeesTop">—</div></div>
     <div class="sc" style="background:#1a56db;border:1px solid #1447c0;padding:0.9rem 1.1rem"><div class="sl" style="color:#bfdbfe;font-size:12px;font-weight:700">Year 1 Total</div><div class="sv" style="color:#fff;font-size:26px;font-weight:700" id="year1Total">—</div></div>
     <div class="sc" style="background:#f0fdf4;border:1px solid #bbf7d0"><div class="sl" style="color:#16a34a">Total Savings</div><div class="sv" style="color:#15803d" id="totalDisc">—</div></div>
   </div>
@@ -1099,6 +1100,7 @@ function calc(){
   document.getElementById("annualSaaS").textContent=fmt(annualNet);
   document.getElementById("year1Total").textContent=fmt(year1);
   document.getElementById("totalDisc").textContent=fmt(totalDiscount);
+  {var _ot=document.getElementById("oneTimeFeesTop"); if(_ot)_ot.textContent=fmt((implNet||0)+(mobEnable||0));}
 
   document.getElementById("moduleRows").innerHTML=rows.map(r=>`<div class="mc b">${r.mod}</div><div class="mc">${fmt(r.base)}</div><div class="mc">$${r.ps.toFixed(2)}</div><div class="mc r">${r.cnt.toLocaleString()}</div><div class="mc r">${fmt(r.gross)}</div><div class="mc r b">${fmt(r.net)}</div>`).join("");
 
@@ -1743,6 +1745,7 @@ function calcCoop(){
   document.getElementById('annualSaaS').textContent=fmt(annualArr);
   document.getElementById('year1Total').textContent=fmt(year1);
   document.getElementById('totalDisc').textContent=fmt(totalDiscAmt);
+  {var _otC=document.getElementById('oneTimeFeesTop'); if(_otC)_otC.textContent=fmt((implFeeNet||0)+(_ctLiveC.onetime||0));}
   (function(){
     const rc2=document.getElementById('coopRateCard').value;
     const pillars=coopSelectedPillars();
@@ -2598,6 +2601,7 @@ function calcExpansion(){
   document.getElementById('annualSaaS').textContent = newArrNet>0 ? fmt(newArrNet) : '—';
   document.getElementById('year1Total').textContent = totalAtSigning>0 ? fmt(totalAtSigning) : '—';
   document.getElementById('totalDisc').textContent = (sDisc+iDisc)>0 ? fmt(sDisc+iDisc) : '—';
+  {var _otE=document.getElementById('oneTimeFeesTop'); if(_otE)_otE.textContent=(implNet>0?fmt(implNet):'—');}
 
   expSt = {
     d, tier, rc, implIncl, renewalDateVal, renewalDate,
@@ -2969,6 +2973,7 @@ function calcRenewal(){
   document.getElementById('annualSaaS').textContent = renewalArr>0 ? fmt(renewalArr) : '—';
   document.getElementById('year1Total').textContent = year1Total>0 ? fmt(year1Total) : '—';
   document.getElementById('totalDisc').textContent = increase!==0 ? (increase>0?'+':'')+fmt(increase) : '—';
+  {var _otR=document.getElementById('oneTimeFeesTop'); if(_otR)_otR.textContent='—';}
 
   renSt = {
     d, tier, method, currentArr, uplift, multiUplift, rc,

@@ -3891,12 +3891,12 @@ function buildModelFromDeal(d){
 
   P("[Signature page follows.]",{align:"center"});
   P("IN WITNESS WHEREOF, the Parties have executed this Master Services Agreement as of the Effective Date.",{align:"center",spaceBefore:true});
-  var repLine=(d.rep&&d.rep.name)?("\n\nAccount Representative: "+d.rep.name+(d.rep.email?"  ·  "+d.rep.email:"")):"";
+  var repLine="\n\nPrimary Contact: Trey Watts  ·  trey@k12plus.com  ·  325.500.5313"+((d.rep&&d.rep.name&&(d.rep.name||"").toLowerCase()!=="trey watts")?("\nAccount Representative: "+d.rep.name+(d.rep.email?"  ·  "+d.rep.email:"")):"");
   TBL({kind:"sig",rows:[[
     "K12 PLUS, LLC\n\nBy: ______________________________\nName: ___________________________\nTitle: __________________________\nDate: ___________________________"+repLine,
     (d.buyer.name||"[District]")+"\n\nBy: ______________________________\nName: ___________________________\nTitle: __________________________\nDate: ___________________________"
   ]]});
-  var vNotice="Notices to K12 Plus:\nK12 Plus, LLC\nAttn: "+((d.rep&&d.rep.name)||"Contracts Administration")+"\n"+((d.rep&&d.rep.email)||"purchasing@k12plus.com")+"\nPurchasing: purchasing@k12plus.com";
+  var vNotice="Notices to K12 Plus:\nK12 Plus, LLC\nAttn: Trey Watts\ntrey@k12plus.com · 325.500.5313\nPurchasing: purchasing@k12plus.com";
   var dNotice="Notices to District:\n"+(d.buyer.name||"[District]")+"\nAttn: "+(d.buyer.attn||"[Business Office]")+(d.buyer.email?"\n"+d.buyer.email:"")+(d.buyer.addr1?"\n"+d.buyer.addr1:"")+(d.buyer.cityStateZip?"\n"+d.buyer.cityStateZip:"");
   P("Notices. For purposes of Section 17.12, legal notices under this Agreement shall be delivered to the contacts below.",{spaceBefore:true});
   TBL({kind:"info",rows:[[vNotice,dNotice]]});

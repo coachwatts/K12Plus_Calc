@@ -3664,7 +3664,7 @@ var LEGAL=[
 ["p","1.5 “Education Records” has the meaning ascribed to it under the Family Educational Rights and Privacy Act (“FERPA”), 20 U.S.C. § 1232g."],
 ["p","1.6 “Exhibit A” means the Sales Order / Fee Schedule and Service Configuration exhibit attached hereto, which sets forth all fees, student counts, service tiers, modules subscribed, training provisions, and billing terms applicable to the District’s subscription."],
 ["p","1.7 “IEP Documents” means all records, forms, plans, notices, evaluations, progress reports, meeting materials, service logs, and related documentation created, uploaded, transmitted, maintained, or stored within the Platform by or on behalf of the District in connection with the identification, evaluation, eligibility, development, implementation, review, or amendment of a student’s Individualized Education Program under the Individuals with Disabilities Education Act (“IDEA”) and applicable state law."],
-["p","1.8 “Implementation Services” means the onboarding, configuration, data migration, and go-live assistance services to be provided by K12 Plus as specified in Exhibit A."],
+["p","1.8 “Implementation Services” means the onboarding, configuration, data migration, and launch assistance services to be provided by K12 Plus as specified in Exhibit A."],
 ["p","1.9 “Integration Services” means services to connect the Platform to third-party systems (including student information systems, identity providers, or other District platforms) as specified in Exhibit A."],
 ["p","1.10 “LPAC Records” means all records, forms, notices, assessments, committee documents, placement determinations, parent communications, instructional accommodation information, reclassification documentation, monitoring records, amendments, review materials, and related documentation created, uploaded, transmitted, maintained, or stored within the Platform by or on behalf of the District in connection with the identification, evaluation, placement, instruction, accommodation, monitoring, reclassification, or exit of students served through the Language Proficiency Assessment Committee process under applicable federal and state law."],
 ["p","1.11 “Mobile Application” means any iOS or Android application made available by K12 Plus as a companion to the Platform, if subscribed to as specified in Exhibit A."],
@@ -3949,27 +3949,27 @@ function buildDistrictExhibit(d,blocks,H1,H2,P,TBL){
   if(d.mobile.enablement>0) aRows.push(["Mobile Enablement (One-Time)","","One-time setup fee","N/A",m2(d.mobile.enablement)]);
   var aDisc=Math.round((A.reduce(function(a,p){return a+p.disc;},0)+(d.mobile.discount||0))*100)/100;
   if(aDisc>0) aRows.push([discLabel(d.mobile.discountOn&&d.mobile.discount>0),"","","N/A",m2(-aDisc)]);
-  if(d.implementation.included){ if(d.implementation.net<d.implementation.base){ aRows.push([d.implementation.net<=0?"Less: Implementation Fee — Waived":"Implementation Fee (discounted)",m2(d.implementation.base),d.implementation.net<=0?"Waived":"Onboarding, configuration, go-live","N/A",m2(d.implementation.net)]); } else { aRows.push(["Implementation Fee (One-Time)","","Onboarding, configuration, go-live","N/A",m2(d.implementation.base)]); } }
+  if(d.implementation.included){ if(d.implementation.net<d.implementation.base){ aRows.push([d.implementation.net<=0?"Less: Implementation Fee — Waived":"Implementation Fee (discounted)",m2(d.implementation.base),d.implementation.net<=0?"Waived":"Onboarding, configuration, and launch support","N/A",m2(d.implementation.net)]); } else { aRows.push(["Implementation Fee (One-Time)","","Onboarding, configuration, and launch support","N/A",m2(d.implementation.base)]); } }
   else aRows.push(["Less: Implementation Fee — Waived",m2(d.implementation.base),"Waived","N/A","$0.00"]);
   if(d.customLines&&d.customLines.length){ d.customLines.forEach(function(l){ var amt=Math.abs(l.amount||0); if(!amt||!(l.desc||"").trim()) return; var isD=l.type&&l.type.indexOf("discount")===0; var isAnn=l.type&&l.type.indexOf("annual")>=0; aRows.push([(isD?"Less: ":"")+l.desc, "", (isAnn?"Annual":"One-time"), (isAnn?"12 months":"N/A"), m2(isD?-amt:amt)]); }); }
   aRows.push({tot:true,cells:[(B.length?"Total Due Upon PO Issuance / Contract Start (Schedule A)":"Total Due Upon PO Issuance / Contract Start"),"","","",m2(d.totals.schedATotal)]});
   TBL({kind:"fee",head:head,rows:aRows});
   // Schedule B
   if(B.length){
-    H2("1b. Schedule B — Billed at Module Go-Live");
-    P('These modules begin on a later go-live date. No fees are due for a module until it goes live and Vendor notifies the District in writing. Anticipated go-live and billing windows are shown below.');
+    H2("1b. Schedule B — Deferred Billing Schedule");
+    P('These modules begin on a later start date. No fees are due for a module until it begins and Vendor notifies the District in writing. Anticipated start and billing windows are shown below.');
     var bRows=[];
-    B.forEach(function(p){ bRows.push([p.name,m2(p.base),p.students.toLocaleString()+" students @ "+m2(p.per)+"/student",p.months+" months, prorated from go-live (est. "+MONTHS_ABBR[p.startM]+" "+p.startY+")",m2(p.grossPro)]); });
+    B.forEach(function(p){ bRows.push([p.name,m2(p.base),p.students.toLocaleString()+" students @ "+m2(p.per)+"/student",p.months+" months, prorated from the start date (est. "+MONTHS_ABBR[p.startM]+" "+p.startY+")",m2(p.grossPro)]); });
     var bDisc=Math.round(B.reduce(function(a,p){return a+p.disc;},0)*100)/100;
     if(bDisc>0) bRows.push([discLabel(false),"","","N/A",m2(-bDisc)]);
-    bRows.push({tot:true,cells:["Total Due at Go-Live of Each Module (Schedule B)","","","",m2(d.totals.schedBTotal)]});
+    bRows.push({tot:true,cells:["Total Due at Start of Each Module (Schedule B)","","","",m2(d.totals.schedBTotal)]});
     TBL({kind:"fee",head:head,rows:bRows});
     P("Combined Year 1 Contract Value (Schedule A + Schedule B): "+m2(d.totals.combinedY1)+", billed on the schedule above rather than as a single upfront invoice.",{bold:true});
   }
   H1("2. Payment Schedule");
   P("Invoice 1 (Schedule A): Issued upon PO issuance / contract execution. Amount: "+m2(d.totals.schedATotal)+". Payment due Net 30 from invoice date.",{li:true});
-  B.forEach(function(p,i){ P("Invoice "+(i+2)+" (Schedule B – "+p.key+"): Issued when the "+p.key+" module goes live. Amount: prorated per Section 1b at go-live. Payment due Net 30 from invoice date.",{li:true}); });
-  if(B.length) P("No District payment obligation for the Schedule B modules accrues, and no late fees or interest apply to those modules, until each module goes live.",{li:true});
+  B.forEach(function(p,i){ P("Invoice "+(i+2)+" (Schedule B – "+p.key+"): Issued when the "+p.key+" module begins. Amount: prorated per Section 1b at the start date. Payment due Net 30 from invoice date.",{li:true}); });
+  if(B.length) P("No District payment obligation for the Schedule B modules accrues, and no late fees or interest apply to those modules, until each module begins.",{li:true});
 }
 
 function buildCoopExhibit(d,blocks,H1,H2,P,TBL){
@@ -3982,16 +3982,16 @@ function buildCoopExhibit(d,blocks,H1,H2,P,TBL){
   mrows.push({tot:true,cells:["Total — "+d.members.length+" member schools",totSped.toLocaleString()]});
   TBL({kind:"fee",head:mh,rows:mrows});
 
-  var gaLbl=(!isNaN(c.gaMonth)&&!isNaN(c.gaYear))?(MO[c.gaMonth]+" "+c.gaYear):"the estimated go-live date";
+  var gaLbl=(!isNaN(c.gaMonth)&&!isNaN(c.gaYear))?(MO[c.gaMonth]+" "+c.gaYear):"the estimated start date";
   H2("1b. Cooperative Pricing — IEP / Special Programs");
-  if(c.scheduleB) P('The cooperative’s IEP recurring fees begin at go-live (Schedule B), prorated for the remainder of the first contract year from the estimated go-live of '+gaLbl+'.');
+  if(c.scheduleB) P('The cooperative’s IEP recurring fees begin on the start date (Schedule B), prorated for the remainder of the first contract year from the estimated start of '+gaLbl+'.');
   var head=["Item","Amount"];
   var rows=[];
   rows.push(["Base Software License (cooperative)",m2(c.base)]);
   rows.push(["Per-SPED Student Fees ("+totSped.toLocaleString()+" students)",m2(c.perStu)]);
   d.discounts.forEach(function(dc){ if(dc.amount>0) rows.push(["Less: "+dc.label,m2(-dc.amount)]); });
   rows.push({tot:true,cells:["Annual Recurring — Full Year (Net)",m2(c.annualArr)]});
-  if(c.scheduleB) rows.push(["Year 1 IEP (prorated, "+c.months+" mo from go-live est. "+gaLbl+")",m2(c.prorated)]);
+  if(c.scheduleB) rows.push(["Year 1 IEP (prorated, "+c.months+" mo from start est. "+gaLbl+")",m2(c.prorated)]);
   if(d.implementation.included) rows.push(["Implementation (One-Time, net)",m2(d.implementation.net)]);
   else rows.push(["Implementation Fee — Waived","$0.00"]);
   if(d.customLines&&d.customLines.length){ d.customLines.forEach(function(l){ var amt=Math.abs(l.amount||0); if(!amt||!(l.desc||"").trim()) return; var isD=l.type&&l.type.indexOf("discount")===0; rows.push([(isD?"Less: ":"")+l.desc, m2(isD?-amt:amt)]); }); }
@@ -4001,8 +4001,8 @@ function buildCoopExhibit(d,blocks,H1,H2,P,TBL){
   H1("2. Payment Schedule");
   if(c.scheduleB){
     P("Invoice 1 (at execution): Implementation and any one-time fees. Amount: "+m2(d.totals.schedATotal)+". Payment due Net 30 from invoice date.",{li:true});
-    P("Invoice 2 (upon IEP go-live): Prorated Year 1 IEP recurring fees. Amount: "+m2(d.totals.schedBTotal)+". Payment due Net 30 from go-live.",{li:true});
-    P("No cooperative payment obligation for IEP recurring fees accrues until IEP goes live.",{li:true});
+    P("Invoice 2 (upon IEP start): Prorated Year 1 IEP recurring fees. Amount: "+m2(d.totals.schedBTotal)+". Payment due Net 30 from the start date.",{li:true});
+    P("No cooperative payment obligation for IEP recurring fees accrues until IEP begins.",{li:true});
   } else {
     P("Invoice 1: Issued upon PO issuance / contract execution. Amount: "+m2(d.totals.combinedY1)+". Payment due Net 30 from invoice date.",{li:true});
   }

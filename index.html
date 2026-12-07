@@ -3940,6 +3940,37 @@ function buildDistrictExhibit(d,blocks,H1,H2,P,TBL){
   var head=["Item","Base Software License","Student License","Billable Term","Amount"];
   function termLabelP(p){ return p.months>=12?"12 months":(p.months+" months ("+MONTHS_ABBR[p.startM]+" "+p.startY+"–"+MONTHS_ABBR[p.endM]+" "+p.endY+")"); }
   function discLabel(mob){ var base=d.discounts.length?(d.discounts.length===1?d.discounts[0].label:"Program Discounts ("+d.discounts.map(function(x){return x.label.split(" (")[0];}).join(", ")+")"):"Discount"; return "Less: "+base+(mob?" — applied to base, student & mobile":""); }
+  if(d.implAtSigning){
+    var oneTime=Math.round((d.oneTime||0)*100)/100;
+    var recurring=Math.round(((d.totals.combinedY1||0)-oneTime)*100)/100;
+    var _cs=d.pillars.slice().sort(function(a,b){return (a.startY-b.startY)||(a.startM-b.startM);})[0]||{startM:d.order.startMonth,startY:d.order.startYear};
+    var csLabel=MONTHS_ABBR[_cs.startM]+" "+_cs.startY;
+    H2("1a. Due at Signing — Setup & Implementation");
+    P("Paid upon execution so configuration, data setup, and onboarding can begin ahead of the contract start date.");
+    var sRows=[];
+    if(d.implementation.included && d.implementation.net>0){ sRows.push([(d.implementation.net<d.implementation.base?"Implementation Fee (discounted)":"Implementation Fee (One-Time)"),(d.implementation.net<d.implementation.base?m2(d.implementation.base):""),"Onboarding, configuration, and launch support","N/A",m2(d.implementation.net)]); }
+    if(d.mobile.enablement>0) sRows.push(["Mobile Enablement (One-Time)","","One-time setup fee","N/A",m2(d.mobile.enablement)]);
+    if(d.customLines) d.customLines.forEach(function(l){ var amt=Math.abs(l.amount||0); if(!amt||!(l.desc||"").trim())return; if((l.type||"").indexOf("annual")>=0)return; var isD=(l.type||"").indexOf("discount")===0; sRows.push([(isD?"Less: ":"")+l.desc,"","One-time","N/A",m2(isD?-amt:amt)]); });
+    if(!sRows.length) sRows.push(["Implementation","","Included — no fee due at signing","N/A","$0.00"]);
+    sRows.push({tot:true,cells:["Total Due at Signing","","","",m2(oneTime)]});
+    TBL({kind:"fee",head:head,rows:sRows});
+    H2("1b. Recurring Subscription — Begins "+csLabel+" (Contract Start)");
+    P("Billed at the contract start date. No subscription fees are due until "+csLabel+".");
+    var rRows=[];
+    d.pillars.forEach(function(p){ rRows.push([p.name,m2(p.base),p.students.toLocaleString()+" students @ "+m2(p.per)+"/student",termLabelP(p),m2(p.grossPro)]); });
+    if(d.mobile.annual>0) rRows.push(["Mobile Access (Annual)","","District-wide","12 months",m2(d.mobile.annual)]);
+    var _ad=Math.round((d.pillars.reduce(function(a,p){return a+p.disc;},0)+(d.mobile.discount||0))*100)/100;
+    if(_ad>0) rRows.push([discLabel(d.mobile.discountOn&&d.mobile.discount>0),"","","N/A",m2(-_ad)]);
+    if(d.customLines) d.customLines.forEach(function(l){ var amt=Math.abs(l.amount||0); if(!amt||!(l.desc||"").trim())return; if((l.type||"").indexOf("annual")<0)return; var isD=(l.type||"").indexOf("discount")===0; rRows.push([(isD?"Less: ":"")+l.desc,"","Annual","12 months",m2(isD?-amt:amt)]); });
+    rRows.push({tot:true,cells:["Total Recurring (Year 1) — due at Contract Start","","","",m2(recurring)]});
+    TBL({kind:"fee",head:head,rows:rRows});
+    P("Combined Year 1 Contract Value: "+m2(d.totals.combinedY1)+" ("+m2(oneTime)+" at signing + "+m2(recurring)+" at contract start, "+csLabel+").",{bold:true});
+    H1("2. Payment Schedule");
+    P("Invoice 1 (at signing): Implementation & setup. Amount: "+m2(oneTime)+". Payment due Net 30 from invoice date; paid now so setup can begin.",{li:true});
+    P("Invoice 2 (at contract start — "+csLabel+"): Year 1 recurring subscription. Amount: "+m2(recurring)+". Issued on the contract start date; payment due Net 30 from invoice date.",{li:true});
+    P("No subscription payment obligation accrues until the contract start date ("+csLabel+").",{li:true});
+    return;
+  }
   // Schedule A
   H2(B.length?"1a. Schedule A — Active at Contract Start":"1a. Products & Fees");
   if(B.length) P("These products are billable immediately upon PO issuance and contract execution. Amounts reflect each product’s Year 1 billing window.");
@@ -3974,6 +4005,28 @@ function buildDistrictExhibit(d,blocks,H1,H2,P,TBL){
 
 function buildCoopExhibit(d,blocks,H1,H2,P,TBL){
   var c=d.coop||{}; var MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  if(d.implAtSigning){
+    var oneTimeC=Math.round(((d.implementation&&d.implementation.included)?(d.implementation.net||0):0)*100)/100;
+    var recurringC=Math.round(((d.totals.combinedY1||0)-oneTimeC)*100)/100;
+    var csC=(!isNaN(c.gaMonth)&&!isNaN(c.gaYear))?(MO[c.gaMonth]+" "+c.gaYear):(MO[c.startMonth]+" "+c.startYear);
+    H2("1a. Due at Signing — Setup & Implementation");
+    P("Paid upon execution so configuration and onboarding can begin ahead of the contract start date.");
+    var sh=["Item","Amount"]; var sr=[];
+    if(oneTimeC>0) sr.push(["Implementation (One-Time, net)",m2(oneTimeC)]); else sr.push(["Implementation","Included — no fee due at signing"]);
+    if(d.customLines) d.customLines.forEach(function(l){ var amt=Math.abs(l.amount||0); if(!amt||!(l.desc||"").trim())return; if((l.type||"").indexOf("annual")>=0)return; var isD=(l.type||"").indexOf("discount")===0; sr.push([(isD?"Less: ":"")+l.desc,m2(isD?-amt:amt)]); });
+    sr.push({tot:true,cells:["Total Due at Signing",m2(oneTimeC)]});
+    TBL({kind:"fee",head:sh,rows:sr});
+    H2("1b. Recurring Subscription — Begins "+csC+" (Contract Start)");
+    P("Billed at the contract start date. No subscription fees are due until "+csC+".");
+    var rr=[];
+    rr.push({tot:true,cells:["IEP / Special Programs — Year 1 Recurring"+(c.scheduleB?" (prorated, "+c.months+" mo from "+csC+")":""),m2(recurringC)]});
+    TBL({kind:"fee",head:sh,rows:rr});
+    P("Combined Year 1 Contract Value: "+m2(d.totals.combinedY1)+" ("+m2(oneTimeC)+" at signing + "+m2(recurringC)+" at contract start, "+csC+").",{bold:true});
+    H1("2. Payment Schedule");
+    P("Invoice 1 (at signing): Implementation & setup. Amount: "+m2(oneTimeC)+". Payment due Net 30 from invoice date; paid now so setup can begin.",{li:true});
+    P("Invoice 2 (at contract start — "+csC+"): Year 1 recurring subscription. Amount: "+m2(recurringC)+". Payment due Net 30 from invoice date.",{li:true});
+    return;
+  }
   H2("1a. Cooperative Member Schools & Special Education Enrollment");
   P("The following member schools are covered under this cooperative agreement. Per-SPED fees are calculated on the certified special education enrollment for each member.");
   var mh=["Member School","SPED Students"];
@@ -4069,7 +4122,7 @@ function districtDeal(ui){
     implementation:{base:S.implBase||0,net:S.implNet||0,included:!!S.implIncl},
     discounts:discounts,effRate:effRate,saasGross:saasGross,totalSaasDisc:totalDisc,
     ramp:ramp,uplifts:uplifts,oneTime:oneTime,
-    totals:{schedATotal:totalA,schedBTotal:totalB,combinedY1:combinedY1,annualNet:fullRenew},members:null};
+    totals:{schedATotal:totalA,schedBTotal:totalB,combinedY1:combinedY1,annualNet:fullRenew},members:null,implAtSigning:!!ui.implAtSigning};
 }
 function coopDeal(ui){
   var cs=coopSt||{}, co=cs.co||{};
@@ -4106,7 +4159,7 @@ function coopDeal(ui){
     pillars:[],coop:{base:cs.base||0,perStu:cs.perStu||0,annualArr:full,prorated:proratedAnnual,months:months,scheduleB:scheduleB,gaMonth:gM,gaYear:gY,startMonth:sM,startYear:sY},
     implementation:{base:(cs.implFee||0)+(cs.coopIDiscAmt||0),net:cs.implFee||0,included:!!cs.implIncl},
     discounts:discounts,ramp:ramp,uplifts:uplifts,oneTime:oneTime,
-    totals:{schedATotal:schedA,schedBTotal:schedB,combinedY1:combinedY1,annualNet:full},members:ms};
+    totals:{schedATotal:schedA,schedBTotal:schedB,combinedY1:combinedY1,annualNet:full},members:ms,implAtSigning:!!ui.implAtSigning};
 }
 
 var LOGO_B64="iVBORw0KGgoAAAANSUhEUgAAAQwAAABQCAYAAADst0urAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAABqYSURBVHhe7Z15jB1HXse9bDaEEIndFSu0wAZYdkFCCFhALCAhYLVi/0CAWO0KWK1AyyKORQKU+Izt+Bxf8R0fE19jO7bjxHbsOHZij8/4GN9HbMeJx47v2+MjtuN76oc+1alJT3X16+73+r0386a+0ldx3nRXV1dXfetXv/pVVbduzyjx9PT0TMXID56enp5xjPzg6enpGcfID56enp5xjPzg2an40z2VfKGfp2e+fKpPtK5pRn7w7FT8wTwlu8+Ip2eufHGzyGe7R+ubF4xOzv9b1ioeHnnj7fdFHvOCUXv0guFRDnjBqFF6wfAoB7xg1Ci9YHQtKKXk0aNH8vDhQ80HDx7o//Jba2t+dSFXwcAZ8mRvJU/2as+f6RW9tjBb9T12OobMAHzmWfueT/mE4544Ol++RP7Us8E7/3x/Jb88SMlX65R8bZiSXx2q5MsDlHyhr5InegbX2ffmxTSCQYW6e/eu3LlzpyhyLxWTSkmFLRVU7Hv37jmfk2eld4F3uH//foT8XgrIN2Vkp0vZl1Jm3Esa169fl5MnT8q+ffvknXfekTfffFMWL14sr732mixdulRWr14tTU1NcvjwYTl//rzcvn27pLLMVTB+vU7JwNVKRm+Uduz5pmRqHL82VEnd2vZpGNatEfn2VCWP94jeBxGSf3stmoc4fmNMNI1iyHN/treS33lByb8sUFK3RsmsHUpeP6Ck8YiSdc1KVh5W8uo+JfVNSgasCmYyfmtkILKFBLAYphGMI0eOyBtvvCGvv/560VyxYoVs3LhR3nvvPbl69WpJDeyjjz7Sld5+xqpVq+Ty5cv25bmCBrV8+fJ2pPG9//779qWZcOXKFVm5cmUk3R07dmghKQaU8ZkzZ2T9+vXS0NAgdXV10qdPH+nevbuTPXv2lH79+snYsWNl4cKFsnPnTi00xQhWroLxF5OVXL5lP0Lk/UsxD3HwK4OUvHFI5JGjvvPb6g9Efn9szNTOJ707DTMt/unlaBpZ+bkeSv50osikLSI7T4tcuS3SmpCFB49ELt4U2XYSYRH5q/piLLF4phEMGvpzzz0XqWBZSWWl0k6dOlX3aC0tLUVVxosXL8qUKVMi6ZP20aNH7ctzxVtvvRV5bo8ePXRjLwXNzc3Oxjx9+nT5+OOP7csTgbW1bt06GTduXNHfbsCAATJz5kw5ePCgtlKyoEMJxhf7KVm4zy0W4OAFJb83prApX2nBeLxHq/RYruTEVSX3i+xcH7aKnLkuMmq9kl8cGH1GMaykYBjSwEhv/PjxuqFkFQ0vGIVx48YNmTNnTi7fjHcbNmyYbNu2TQ+R0qLDCMbn+yqZuFnJ3RjBO3FV5I/GR++zWUnBeKpPq4zfpBKtibQgnSUHRL4yOPqsrKyGYITZt29f2b9/f6bxsheMeHAtw4levXpF0rJJvg3tv9kcOHCgHDhwIPV36hCCgVg8t1JJi6P8aERHLov88YTofS5WSjCe6q1k+LrCYsHf7jwQuX5HpOW2kht3RQvio0I3icjcXUo+/1z0mVlYbcGAVEZ8G2kroxcMN/BZbN++XZennQ5ERIYMGSIvvviizJo1S+bNmycLFiyQ2bNny+TJk2X48OE6D3EC8sILL6T2EVVdMJ7o2Sr/tVjJ+Y/su0RoVgcviHy3IZiBse91Eechpv2mDz/l5uP4FdyNtBjB4Bl/N1PJ6et2agEYUh1rEZm9S6TvWyL/uVjJjxcq+ckSJf3fVjJ7p9LDq7sP3Hm6/1Dk2eVSkiO0FMGgcg0ePFhXwkKkAnN/XEXk9/r6ei0EaeAFw41r167pxm+nAfFHLFq0SPsjGLKYWStEmv8yK0Ie8C1NmDDBaaE8//zzepYlDaoqGJ95RskP57fKqWv2HQGOXhH54XzJ7Ax8ekgw+2D426OUrGm2Uw9QjGCwCGfGjsBxaQOLor5J5M8mBdOqttDx/196XmmLaeR6kZv37BQCfHBJ5Msl+DNKEQwqMzMoVLRC5BqGHUzh9e/fP5IOxDvPc9I417xguHH8+HHtb7DToMwRglu3HI3OAkLCzMqSJUvaRINvzywLYnHz5k37FieqJhj0nt+pV3IhJp+Xbon8x6J8Zg5opEsOuHvzYgSDqVhmN2xgWYzZKFoQ7HtcZFjzzBvuYQ3C873Z0XvSshTBePXVV1MPIwCxEggHDdtOi0Y3bdo0Pb2YBC8YUeA4pmzxCdlpUK5phxIGfCum0idOnCjvvvuuFpss37oqgoFl8ScTlJy9YV8Z4N4jkZ4r4qdOszJvwfjrGUpOOqyi/eeI65DI9YX4ue5Kthy3UwpmTkasC8rKvicNKykYAPOXACEsCju9QYMGyQcffGDfEoEXjCj4DsRN9O7du939xFYQoEWgW1aYiNBiUHHBoPF+cwI9tDtWAQfh8LWiYxvs9ItlnoKBZfSXUwjIEll/tD0HN4p8qX/0niT2WRnNG9YKgV+PdW+NXJ+GlRYMgBVBQ7B9Gvw/TrukNL1gRIGFsXv37kga5O2VV15JlUaeqKhgMIPxu6OVrDgc9KA2ProbNDpCu+20S2GeggF5D8LTbSJyxTgq/31R4OANAzGdsytI074+DashGPRaRDK6HGuNjY2JkY1eMKJAMIhCxTFpp8HsBrNQpUTXZkVFBYN1FQv3BlOLNm7fFxmzIXAI2umWyrwFI08y5BizMZo3LIxp20U++2znsTCo3IQr2+Nt0/CSAoS8YLhx9uxZHdZtp8GwhIjPTZs26bD6vNb0FELFBIN1Fgv2itxziMXdByJTm4JZgWJ66CR2ZMFg7YnL8csMDOty7OvTshqCwT1r166NpEnDe/vtt72FEWIWweA6/BUIhJ0OecRvRKwFZcesyaFDh3RZMqVa6iI3GxURjGNXRMa+Y/8agJ50xXuSW0i0i9UUDARQ8xNrguEMBf5zfZV8t6HVGX8C7jxQ8vcN0fTSshqCgQVBTIBdsanULCpLMp29YLhBgyedkSNHRtIpRBNP89JLL+nyP336tH4m37ZYEamIYJA1l4OT3xqPiF7laqeVJyslGIjBk71adRzIH45T8u16JX8zA2FQ8v05Sv5hrsiPX1UyYZOSd8+74zgMsMp+YUD0GWlZacGgAlIhma6z0+MZhB8nVVIvGPFAbGn0zDjZaWUh8RysMKY8ib1I+iY2KiIYcdh9WslvjoimkzfLLRgIBSKBILCs/a3DwWKyuEV0SWDY9r/Lsk3P2qy0YDCGZim6Pf0HiTBkHJ4ELxiFwfCCZfGIsqucs5BhDN+ZoLAsU6xVFYx9Z0V+Y1g0nbxZTsFg2vMfX2bmJ/BFuCypLHikRGZsF72+xn5WFpZbMOiZIH4JNmZhis/lyWfGhEAhAoaS4AUjGZT5uXPnZMOGDVo4CoXmJ5Fvw8piZlrSWhpVFQwa19YTIl8vs2iUSzAYfkzaovT+F+7UswG/xeQtSn5pUPRZWVmKYIwePVo3cntDmTD5OyHhkyZN0g3aNZUKR4wYoTehSVMhvWCkB0LNJjgnTpyQNWvWaPHAauA7kO8sIoLD9NKlS/YjnKiIYLTcFjnaYv8agGpE0NOvDImmlxfLIRjER7C03Z1qOtCGuJ8hCFGiDGnidhLLylIEIy9iNrO7VFqT1wtGaTCLzRCRzZs3y/z582XMmDFaSHBEFxIRVrkmWZWgIoKBA+/rw5VsP+Ue17PxzNzdwdZ8nWFaldmO781mhsOdJuAvxJuwq9bxqyLNl5VeUHbogsjesyKbjys9OzR1q+jIUbbps59TCqstGPR0L7/8sq7AaVFNwWDa134uXLZsmX1pJhB0ZVtfNFx2vGL3rEoA5yaRtsyW2DEyhggKi9OSUDHB4CF/MJal5sopGiy2mrYtcB7a6ZbKvAWD4LL5ewJ/gw1+Ytk72+4NXB2k/+eTlXxzfPD+rJ59ekirjksphzgaVlMwWPbOqsg0qyjDqKZgMANhP5eGTS+dZjgVhz179kR6dhonYpoUyJY3+B5E3MY5TBnaJKGiggG/NUVJ0wn3Ck0CuBp2Bhvq2GmXwrwFg6XrB8/bKQVDjLXNIn87MziDspyCkMRKCwaNgt6LnpNGUsyiqGoKBitC7edC9iktxRJwWS5YHMwopRkC5A1EiiXtdp4gvyehooLBNYz9iU/ANHcJN+P5ObvyXU+Sp2Awhcpu35dvRdNj/w52NC+052ilWIpg0APSCyWRsTnEsWnm9pleLbYhVFMwMMddK215t1OnTtmXpwKWCRsI2WlSZlg0xYCyLbZ8DVjWbucJUvZJwXUVFwzD70wLdtd2gaY4c0c+e2HAPAWD9/jJYiUfO6zJubsJtiotfiIvliIYTKuadQlpmBeqKRj4Wpgdsp9N+RDuXsx7XrhwwWn+s/FN1vfhexw7dkwvOMM6KSY/Bmw1YOcJMuOVFL5fNcGAxC/E7YnBYrTRG0TvWmXfl5V5C8b/LFV6z44wGGJN2Sr6kCL7nmqwVMEotRcrBtUUDBoK08W2vwESq8BhQVkaKTMgzDzYacFRo0aliksBDIfY2Yzdws1sC4JDoy/mG/EOrhkhSH6T3rGqgsEYH9E41uLOJJsCD1gl8sV+pfXaXjDc8ILxKWgoBDC5NtpliEaDJWAqDZiVwHdhr6kxxLmY1DANdu3aFQmIQ9RYvUp+szpOET72Y7XzBBGSJFRVMODjPZX8aGEws+ACW/X1WiF6vwn73ji2Lfj6hI/1EL3hjQv4I+zr7fTCjBMMvv+83Uq+MVrJV4fmQ71615GHNKwlwWABFQ2H7eiKZRrfCtew27aroeOoJG+EZsdZBwwbiIGg/OL2OCVIiuekBf4G1zdCNIzviKCrJAFCWNi7kzB9Oy2THkOeJFRdMCBTjP+9xL3MG1y7I9J9efrG8/05Iq/s+5QcjsTaDheaTrS/dlBj4eCpOMEA7BbWfJn3VTkwCBHPIpRh1pJgmG30Wa1ZLAnAimvoBjQ64iZoiHYeDOnt2YOCaVEsBQSEGAciX4lzYHGXHXcRfg+uzwJ8K1g3dlqGDFN4P2ancKSyZofhEO+KpcNaESwHyhXryTXkguwPmuS/AB1CMCDDBrbkv1VgNo4Nc+37XOTc0mKx5XjhIKpCgpEn6DA4FrJYx28tCUYe5BCgNEFkiAbrNOICnEohQWBZhxCARo9lYqeXFxEdyj4NOoxgQHr20RuUDuJy4erHIv+6MHn2xAuGFwybaQUDEMpOSHvcsCIrKWPKlLUfxYChDvt6uo4aKIVYG1gdWD1J06kGHUowIMOTkeuCWRIXPmwRfTo619n3GnrB8IJhM4tgALMLOmN+l08jLdm/Aj8DJ9uXAvKzd+9efbpZ3LAiC3kn1pmwI3kWq6fDCQZEDNhi32Vp0JD0AUfzAovEvhd6wfCCYTOrYBgQ0MWMB/EPWYQD64TVvDgtS4kUDYPhEvkhLoSp2WKFY+jQoVrEsu6FAXIVjKcHB8cBPru8PX+0MHv0I+s1fjCPIwOj6eHLIPw6rjFxqph9T1oyzeoskE/Ie3CmCqI0pLGcFPnnBeXdNZwGSq/FDESYePqTvO7lAI464gvs/ORB3ilr4zCgB6as2DUM4cEBi9CGGywOTRyiCB6b8jJ9mfdqVAOckwSFMevBPiTkxxUgFs4blg6OWu7hXkL3i/nGuQoGtKco00xVxtFOw6Z9fZZ7C9FOK8rWtj06y8pUeXEzjWCAcMSmYbVh5ycP5gXSMgcBYTkwRYrlgqiYDXfzfF4STH4QAIY9CBX7jxCj8eGHH+opZfIZjtwtBbkLhmfHYFrB8PDIAi8YNUovGB7lgBeMGqUXDI9ywAtGjdILhkc54AWjRvmtqcEGxZ6eeZIlHM4Zz8gPnp2OkVkXT89S6RILGPnB09PTM46RHzw9PT3jGPnB09PTM46RHzw9PT3jyHoMT09PzzTs9rBVxNPT0zMNu9kBGx4eHh5x8ILh4eGRGl4wPDw8UsMLhoeHR2p4wfDw8EgNLxgeHh6p0eUEg01v2c6MPQ/ZkxGygWtLS0tRG+KyFRp7OrJpK/tJcjpV2q3cPT4F5cgWc+xDyfZzlGe59srMAvLFQUFsh7dlyxa9oTJHAXCQUJoDgWoNXUowzp07Jw0NDfqMBg51YdNUNlVlo1c2T507d65cuXLFvs0JROHgwYN6M1iO+OvXr5/mgAED9LkS7CSd5mg7Kh4ncMF169bpPRuzYPLkyXpnafJOY4vD6dOn9anlkBOy7B2uKZsZM2a05SUN2WXbFkf2l2TLfv7OxrVp3odnz58/X5cbG+xyuBBlyaa3s2fPlubm5shzbNCoOe2c5/Iecc/ld3ZL57qpU6cWPEOEPTw56Yzdt6kj1BXqDHWHfHIUAJsZJ33jWkKXEQx6LHOqFLtAUwH46GwTT0UwO0NTaanAhSoBm7Cyq3R4B2e2pofhHaZ5HudBFOqJ6E3N9RyqE1fR44DQcS8njyMKceA8TfIGybt9nOCpU6e0mNg7URfiokWLIjt00xNTrjyHIwVtYQqDv61fv77dQULcR6MMlyPpNTY2RvIcxo0bN7RohvPmKkueyXGBXMO3xrJ0AbHgOlNmfGvySV7CO4nz2549e4qyTjsjuoRgsNPzpEmT9AfmY9OzcEweFgLb79Pj8nf+BulVXBUAEbl27Vo7saDB0jD4bfHixXqLd3oecw4IvSQmrCs90FEEA2uI/NNIDCdOnNj2njSM8N8gwzm7508rGLwnImDKCYuCbzBv3jxtKWBx8J2w2IyIFCofWzAQb76xfXhPGsHgO1MnuIZnI6Sc2cowljrDsIQzTsmbObzZLs9aRZcQDHwWmJFUAMxlGmm4AfPv8+fP60rB4TFc7wKWApXF9IgceoMYsAU9DQdyDfeHj+CjwsWl2VEEg7zjM7h161YbMbcRPNJHBMN/gzQ+2xJLIxiUNw3PWHxcb8qd8uPv5Adx3rx5sz6EmPQQFyw2F2zBgOSdDiEsamkEA5HhtDCuYbjJM8Np8M48j0ORERYOCrKFs1bRJQQDMTDDhenTp8ceZ0cjsk3sMLgPwaEi0VA5ATzOcmBMvWTJkjbzmhOoXOgoguECw5S6ujqdPr1oGqQRDMQGP4L5JvhC4t6bxotIk6YRLtfJZrZgmHfle/HuRtjSCgY+Dq7hvwinC1xnWzC1ji4hGDQOzEcqAKYvpneSn8IFBMJYKohBXCUHpI2zDoekqZwuX0ZXFAzSNT046bsEIAzEwJw1ynfkGTbCgoEQ4SwN/xtrBaQRDL4dznGuQfDpZPiWhTqTroJumHu1Qo7KizMNMXnD54vybyoM42ZmNBhaMI4v1GOQhqmEjGfjrAsDPPCzZs3S9yA0rlmMriYYNEaGI8ZiwNJIAvcg0GZYgm/Chi0YzHYZpyV+GFO2aQQDMNvDbJr5NqTB8ASLhefgv6G8Kce4jocOAqeuXU87M7uZAqkFupxwBggBDZ6GhZVBRQrfy/9TgRiTUvlcwBnHtfgm4szUMKicCxYsaEufsa6NrigYiDNTp6TLVHIa8O3MlCa+JlusbcFgSEh5jBs3TueFb759+/a22Q+uKyQYgE6B96aMXQc0Y+3gnKWcXEAwGIra93VmdhnBAJiUxD00NTXpxknDYc6eYYOZDaBS0sjtig7o5biGyucyi23QKKlQ3EOlJbDLRlcVDGPtrVmzpt3fXeAeZlRM3AyinkYw+N44PREGfsdC4P/TCgbPxVJh2hQ/C5Yow5uxY8fqOmC+K6LkcmrXpGDg6a0VEmsRZx6GQWXD4qC3YWxLo129erWuUBQKleHo0aP2be2GJDt27IhUWhtURsa/3EOP6qqcpQqGmcWgEpNWHGjIRjDiYhRslEMwwKFDh9p8SkxDJ30zOgFEjnJHaJg5se9xCQZAGBEb08CZmTHvlCQYBjwL8WEWiWEm/i+sFcrcfDvqhg3qB0Mbu552ZnYz04G1QLsS2Yj7O78jIEQmUtnoybBWbOD0NJYIlkMhfwfgZG2iBLkeK8YlMKUKhpm14TnkLw7MNHAd77Z8+XJnXmyUSzCwhExjw09QKNoS0MvTi3M9QuMa2sUJBmBWZs6cOW2Caco7STDi6gugvhEqbqbOsTz4zYaZIq4V1vwsCR+dykMPgAPy4sWLzorAh2X2hAYVJxhUbNNAsRgwb+M851guBCGZSorzy4VSBQPznPSNENjrL3hXGgyzDDyDxrxt27Z218ShXIKBZYd5b/wC/Jv3tr8L/8/9vKPxeRAK75ptKiQYgCGDHckaJxjkZf/+/do6ZJ2RS1zJG+VoLCVmVWhQtY6aFww+Ig2RCox1QE9w5MgR3fipjJB/4+AiEIvrMHtdPgoqKkJiPPz0jpjHmKhUWBomFZDhDNaKicHAv2Cm9WyEBQOrhbzxm4uudS7MvJhhCf4MhJG4E4LJyBO9+dKlS9vCmREO12yNC+USDBob1hcxDlyHIxOHMuY75URjJ+88H9+BGSqS7oEDB+zkNJIEA1C2pqwKCQbPMI5xLBt8LpQ9wxvEhLTJK/4vE0uyatWqiODVImpeMADORuP44gMzjkU4qKSQ3gGT3lgDhP3aPbUBFRpLxDjtqOxUKkxeLAp6pXBaiBBjdlcvBcKCQSWlgcaRkHUbVFLGlmYKkPwQ0k3jIU+Y/iZ2BEFh6jkuLzbKJRiA4Rz5Nj004oqAUPYIJ98Hi8DkHdMfMYyz6NIIhm0VxAkGafEdzTekbHGU8t2XLVum88d3Jc+kQ74R6a6ALiEYNBAqMg3JmMFUBNM7QH5DBKh0DFviQKUj4pOez8xQGJp0INZMfX297kldJrRBWDCSyOyNC4gbjQ8hDOfB/Jv/MoeOtz/J7xJGOQUD8Decx8ays/Nt/s3ft27dWnC4lkYwAGkwxEGI4gSDb4wAkF44didcZ8xzsNiwXNKKcGdHlxAMQCXAOmBKlYqMmUulYWxMxaHXIKCoUCCOAX9HBBAWZleoNJi69FzGeqFxUmmTKhJ5YsiUhvhM4kDPSyVnmpJgNN6JvCBaODwRuaS82CBv9Oo8mwabBgS/YZ7jT6Gs4ywCA4aMDAnp+fExkW/KESuNvDMEZDiQ5B9AfLCeTFkVEkbEhaEk7xYXZco3RogZnmA5UpbUFeoMdQcLhDyT96T6Ukv4f4/5xzfVdQePAAAAAElFTkSuQmCC";
@@ -4204,7 +4257,7 @@ function proposalDeal(mode){
     if(!(typeof coopSt!=="undefined"&&coopSt&&coopSt.co)) return null;
     var CT=window.COOP_T||{start:{m:7,y:today.getFullYear()},ga:{m:7,y:today.getFullYear()}};
     var yc=parseInt(coopSt.term)||1;
-    var _cdeal=coopDeal({buyer:{name:coopSt.co.name,addr1:gv("cpAddr"),cityStateZip:gv("cpCity"),attn:gv("cpContact"),email:gv("cpEmail"),phone:gv("cpPhone"),taxCert:""},rep:{name:gv("cpRep"),email:gv("cpRepEmail")},governingState:"Texas",soNumber:"",orderDate:od,effDate:"",startMonth:CT.start.m,startYear:CT.start.y,showYears:yc,uplifts:upl(yc),coopStart:CT.start,coopGA:CT.ga});
+    var _cdeal=coopDeal({buyer:{name:coopSt.co.name,addr1:gv("cpAddr"),cityStateZip:gv("cpCity"),attn:gv("cpContact"),email:gv("cpEmail"),phone:gv("cpPhone"),taxCert:""},rep:{name:gv("cpRep"),email:gv("cpRepEmail")},governingState:"Texas",soNumber:"",orderDate:od,effDate:"",startMonth:CT.start.m,startYear:CT.start.y,showYears:yc,uplifts:upl(yc),coopStart:CT.start,coopGA:CT.ga,implAtSigning:!!(window.COOP_T&&window.COOP_T.implAtSigning)});
     try{ if(typeof getCustomTotals==="function"){ var _ct=getCustomTotals(); if(_ct&&_ct.lines&&_ct.lines.length){ _cdeal.customLines=_ct.lines.slice(); } } }catch(_e){}
     return _cdeal;
   }
@@ -4213,7 +4266,7 @@ function proposalDeal(mode){
   var e={m:(RO.start.m+11)%12,y:RO.start.y+((RO.start.m+11)>=12?1:0)};
   var pil={}; Object.keys(RO.pil).forEach(function(k){var p=RO.pil[k];pil[k]={sm:p.sm,sy:p.sy,em:e.m,ey:e.y,b:p.b};});
   var yd=parseInt(st.term)||1;
-  var _deal=districtDeal({buyer:{name:currentDistrict.name,addr1:gv("pAddr"),cityStateZip:gv("pCity"),attn:gv("pContact"),email:gv("pEmail"),phone:gv("pPhone"),taxCert:""},rep:{name:gv("pRep"),email:gv("pRepEmail")},governingState:"Texas",soNumber:"",orderDate:od,effDate:"",startMonth:RO.start.m,startYear:RO.start.y,mobileDiscount:RO.mobileDiscount,showYears:yd,uplifts:upl(yd),pil:pil});
+  var _deal=districtDeal({buyer:{name:currentDistrict.name,addr1:gv("pAddr"),cityStateZip:gv("pCity"),attn:gv("pContact"),email:gv("pEmail"),phone:gv("pPhone"),taxCert:""},rep:{name:gv("pRep"),email:gv("pRepEmail")},governingState:"Texas",soNumber:"",orderDate:od,effDate:"",startMonth:RO.start.m,startYear:RO.start.y,mobileDiscount:RO.mobileDiscount,showYears:yd,uplifts:upl(yd),pil:pil,implAtSigning:!!(window.ROLLOUT&&window.ROLLOUT.implAtSigning)});
   try{ if(typeof getCustomTotals==="function"){ var _ct=getCustomTotals(); if(_ct&&_ct.lines&&_ct.lines.length){ _deal.customLines=_ct.lines.slice(); var _add=Math.round((_ct.annual+_ct.onetime)*100)/100; _deal.totals.schedATotal=Math.round((_deal.totals.schedATotal+_add)*100)/100; _deal.totals.combinedY1=Math.round((_deal.totals.combinedY1+_add)*100)/100; _deal.oneTime=Math.round(((_deal.oneTime||0)+_ct.onetime)*100)/100; } } }catch(_e){}
   return _deal;
 }
@@ -4260,7 +4313,7 @@ function collectUI(mode){
     soNumber:document.getElementById("msaSO").value, orderDate:document.getElementById("msaOD").value,
     effDate:document.getElementById("msaEff").value, startMonth:document.getElementById("msaSM").value, startYear:document.getElementById("msaSY").value,
     coopStart:{m:document.getElementById("msaSM").value,y:document.getElementById("msaSY").value}, coopGA:(document.getElementById("msaCoopGAM")?{m:document.getElementById("msaCoopGAM").value,y:(document.getElementById("msaCoopGAY")||{}).value}:null),
-    pil:pil, mobileDiscount: mdEl?mdEl.checked:true, showYears:(document.getElementById("msaYears")||{}).value, uplifts:(function(){var a=[];document.querySelectorAll(".msaUp").forEach(function(x){a.push(x.value);});return a;})() };
+    pil:pil, mobileDiscount: mdEl?mdEl.checked:true, showYears:(document.getElementById("msaYears")||{}).value, uplifts:(function(){var a=[];document.querySelectorAll(".msaUp").forEach(function(x){a.push(x.value);});return a;})(), implAtSigning:!!((mode==="coop"?(window.COOP_T||{}):(window.ROLLOUT||{})).implAtSigning) };
 }
 function recompute(){
   var mode=currentMode||"district";
@@ -4410,9 +4463,10 @@ function ensureCard(){
   card.style.cssText="margin-top:10px;border:1px solid #e5e7eb;border-radius:10px;background:#fff;padding:12px 14px";
   card.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px"><div style="font-weight:800;font-size:13px;color:#1F3A5F">📅 Pillars — Counts &amp; Rollout</div>'+
     '<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="color:#6b7280">Fiscal-year start</span><select id="roStartM">'+mo(window.ROLLOUT.start.m)+'</select><input id="roStartY" type="number" style="width:70px" value="'+window.ROLLOUT.start.y+'"></div></div>'+
-    '<div id="roRows"></div>'+
+    '<div id="roRows"></div>'+'<label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#1F3A5F;margin-top:10px;cursor:pointer"><input type="checkbox" id="roImplSign"'+(window.ROLLOUT.implAtSigning?" checked":"")+' style="width:auto;margin:0"> Bill implementation at signing; recurring begins at contract start</label>'+
     '<div style="font-size:11px;color:#6b7280;margin-top:6px">Set your fiscal-year start once (the contract anchor), then each module’s go-live date. Year 1 pro-rates from each module’s go-live through the end of that fiscal year, so every module renews aligned to your fiscal year. Counts and dates flow into Generate MSA. Modules set to bill at go-live appear on Schedule B. Blank count = auto from district.</div>';
   sh.insertAdjacentElement("afterend",card);
+  var _ris=document.getElementById("roImplSign"); if(_ris) _ris.onchange=function(){ window.ROLLOUT.implAtSigning=this.checked; update(); };
   document.getElementById("roStartM").onchange=onStart;
   document.getElementById("roStartY").oninput=onStart;
 }
@@ -4477,9 +4531,10 @@ function ensureCoopCard(){
   var card=document.createElement("div"); card.id="coopCard"; card.style.cssText="display:none;margin-top:10px;border:1px solid #e5e7eb;border-radius:10px;background:#fff;padding:12px 14px";
   card.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px"><div style="font-weight:800;font-size:13px;color:#6d28d9">🤝 Co-op IEP Rollout</div>'+
     '<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="color:#6b7280">Fiscal-year start</span><select id="coopStartM">'+mo(window.COOP_T.start.m)+'</select><input id="coopStartY" type="number" style="width:70px" value="'+window.COOP_T.start.y+'"></div></div>'+
-    '<div id="coopRows"></div>'+
+    '<div id="coopRows"></div>'+'<label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#6d28d9;margin-top:10px;cursor:pointer"><input type="checkbox" id="coopImplSign"'+(window.COOP_T.implAtSigning?" checked":"")+' style="width:auto;margin:0"> Bill implementation at signing; recurring begins at contract start</label>'+
     '<div style="font-size:11px;color:#6b7280;margin-top:6px">Co-ops purchase IEP only. If go-live is after the fiscal-year start, Year 1 IEP is prorated and billed at go-live (Schedule B). This date flows into Generate MSA.</div>';
   sh.insertAdjacentElement("afterend",card);
+  var _cis=document.getElementById("coopImplSign"); if(_cis) _cis.onchange=function(){ window.COOP_T.implAtSigning=this.checked; update(); };
   document.getElementById("coopStartM").onchange=function(){window.COOP_T.start.m=+this.value;update();};
   document.getElementById("coopStartY").oninput=function(){window.COOP_T.start.y=+this.value;update();};
 }

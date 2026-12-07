@@ -3956,20 +3956,20 @@ function buildDistrictExhibit(d,blocks,H1,H2,P,TBL){
   TBL({kind:"fee",head:head,rows:aRows});
   // Schedule B
   if(B.length){
-    H2("1b. Schedule B — Billed Separately Upon GA Certification");
-    P('These modules are not yet certified for General Availability ("GA"). No fees are due until Vendor notifies the District in writing that each product has achieved GA certification. Anticipated activation and billing windows are shown below.');
+    H2("1b. Schedule B — Billed at Module Go-Live");
+    P('These modules begin on a later go-live date. No fees are due for a module until it goes live and Vendor notifies the District in writing. Anticipated go-live and billing windows are shown below.');
     var bRows=[];
-    B.forEach(function(p){ bRows.push([p.name,m2(p.base),p.students.toLocaleString()+" students @ "+m2(p.per)+"/student",p.months+" months, prorated from GA (est. "+MONTHS_ABBR[p.startM]+" "+p.startY+")",m2(p.grossPro)]); });
+    B.forEach(function(p){ bRows.push([p.name,m2(p.base),p.students.toLocaleString()+" students @ "+m2(p.per)+"/student",p.months+" months, prorated from go-live (est. "+MONTHS_ABBR[p.startM]+" "+p.startY+")",m2(p.grossPro)]); });
     var bDisc=Math.round(B.reduce(function(a,p){return a+p.disc;},0)*100)/100;
     if(bDisc>0) bRows.push([discLabel(false),"","","N/A",m2(-bDisc)]);
-    bRows.push({tot:true,cells:["Total Due Upon GA Certification of Each Product (Schedule B)","","","",m2(d.totals.schedBTotal)]});
+    bRows.push({tot:true,cells:["Total Due at Go-Live of Each Module (Schedule B)","","","",m2(d.totals.schedBTotal)]});
     TBL({kind:"fee",head:head,rows:bRows});
     P("Combined Year 1 Contract Value (Schedule A + Schedule B): "+m2(d.totals.combinedY1)+", billed on the schedule above rather than as a single upfront invoice.",{bold:true});
   }
   H1("2. Payment Schedule");
   P("Invoice 1 (Schedule A): Issued upon PO issuance / contract execution. Amount: "+m2(d.totals.schedATotal)+". Payment due Net 30 from invoice date.",{li:true});
-  B.forEach(function(p,i){ P("Invoice "+(i+2)+" (Schedule B – "+p.key+"): Issued only after Vendor certifies the "+p.key+" product as GA. Amount: prorated per Section 1b at time of certification. Payment due Net 30 from invoice date.",{li:true}); });
-  if(B.length) P("No District payment obligation for the Schedule B modules accrues, and no late fees or interest apply to those modules, until the respective GA certification notice is delivered.",{li:true});
+  B.forEach(function(p,i){ P("Invoice "+(i+2)+" (Schedule B – "+p.key+"): Issued when the "+p.key+" module goes live. Amount: prorated per Section 1b at go-live. Payment due Net 30 from invoice date.",{li:true}); });
+  if(B.length) P("No District payment obligation for the Schedule B modules accrues, and no late fees or interest apply to those modules, until each module goes live.",{li:true});
 }
 
 function buildCoopExhibit(d,blocks,H1,H2,P,TBL){
@@ -3982,16 +3982,16 @@ function buildCoopExhibit(d,blocks,H1,H2,P,TBL){
   mrows.push({tot:true,cells:["Total — "+d.members.length+" member schools",totSped.toLocaleString()]});
   TBL({kind:"fee",head:mh,rows:mrows});
 
-  var gaLbl=(!isNaN(c.gaMonth)&&!isNaN(c.gaYear))?(MO[c.gaMonth]+" "+c.gaYear):"the estimated GA date";
+  var gaLbl=(!isNaN(c.gaMonth)&&!isNaN(c.gaYear))?(MO[c.gaMonth]+" "+c.gaYear):"the estimated go-live date";
   H2("1b. Cooperative Pricing — IEP / Special Programs");
-  if(c.scheduleB) P('IEP is not yet certified for General Availability ("GA"). The cooperative’s IEP recurring fees are billed upon GA certification (Schedule B), prorated for the remainder of the first contract year from the estimated go-live of '+gaLbl+'.');
+  if(c.scheduleB) P('The cooperative’s IEP recurring fees begin at go-live (Schedule B), prorated for the remainder of the first contract year from the estimated go-live of '+gaLbl+'.');
   var head=["Item","Amount"];
   var rows=[];
   rows.push(["Base Software License (cooperative)",m2(c.base)]);
   rows.push(["Per-SPED Student Fees ("+totSped.toLocaleString()+" students)",m2(c.perStu)]);
   d.discounts.forEach(function(dc){ if(dc.amount>0) rows.push(["Less: "+dc.label,m2(-dc.amount)]); });
   rows.push({tot:true,cells:["Annual Recurring — Full Year (Net)",m2(c.annualArr)]});
-  if(c.scheduleB) rows.push(["Year 1 IEP (prorated, "+c.months+" mo from GA est. "+gaLbl+")",m2(c.prorated)]);
+  if(c.scheduleB) rows.push(["Year 1 IEP (prorated, "+c.months+" mo from go-live est. "+gaLbl+")",m2(c.prorated)]);
   if(d.implementation.included) rows.push(["Implementation (One-Time, net)",m2(d.implementation.net)]);
   else rows.push(["Implementation Fee — Waived","$0.00"]);
   if(d.customLines&&d.customLines.length){ d.customLines.forEach(function(l){ var amt=Math.abs(l.amount||0); if(!amt||!(l.desc||"").trim()) return; var isD=l.type&&l.type.indexOf("discount")===0; rows.push([(isD?"Less: ":"")+l.desc, m2(isD?-amt:amt)]); }); }
@@ -4001,8 +4001,8 @@ function buildCoopExhibit(d,blocks,H1,H2,P,TBL){
   H1("2. Payment Schedule");
   if(c.scheduleB){
     P("Invoice 1 (at execution): Implementation and any one-time fees. Amount: "+m2(d.totals.schedATotal)+". Payment due Net 30 from invoice date.",{li:true});
-    P("Invoice 2 (upon IEP GA certification): Prorated Year 1 IEP recurring fees. Amount: "+m2(d.totals.schedBTotal)+". Payment due Net 30 from certification.",{li:true});
-    P("No cooperative payment obligation for IEP recurring fees accrues until the GA certification notice is delivered.",{li:true});
+    P("Invoice 2 (upon IEP go-live): Prorated Year 1 IEP recurring fees. Amount: "+m2(d.totals.schedBTotal)+". Payment due Net 30 from go-live.",{li:true});
+    P("No cooperative payment obligation for IEP recurring fees accrues until IEP goes live.",{li:true});
   } else {
     P("Invoice 1: Issued upon PO issuance / contract execution. Amount: "+m2(d.totals.combinedY1)+". Payment due Net 30 from invoice date.",{li:true});
   }
@@ -4297,7 +4297,7 @@ function openMSA(){
           '<div><label style="font-size:11px">Start</label><div style="display:grid;grid-template-columns:1fr 66px;gap:4px"><select class="pSM">'+moOpts(psm)+'</select><input type="number" class="pSY" value="'+psy+'"></div></div>'+
           '<div><label style="font-size:11px">End</label><div style="display:grid;grid-template-columns:1fr 66px;gap:4px"><select class="pEM">'+moOpts(pem)+'</select><input type="number" class="pEY" value="'+pey+'"></div></div>'+
         '</div>'+
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="pMonths" style="font-size:12px;font-weight:700;color:#1F3A5F">'+mo0+' mo</span><label style="font-size:11.5px;font-weight:600;color:#5c6a7d"><input type="checkbox" class="gaChk"'+(pb?' checked':'')+'> Bill on GA (Schedule B)</label></div>'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="pMonths" style="font-size:12px;font-weight:700;color:#1F3A5F">'+mo0+' mo</span><label style="font-size:11.5px;font-weight:600;color:#5c6a7d"><input type="checkbox" class="gaChk"'+(pb?' checked':'')+'> Bill at go-live (Schedule B)</label></div>'+
       '</div>';
     });
   }
@@ -4312,7 +4312,7 @@ function openMSA(){
     '<label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:600;color:#374151"><input type="checkbox" id="msaMobDisc" checked style="width:auto;margin:0"> Apply bundle discount to annual mobile</label>'+
     '<label>Reference years to show (independent of term discount)</label><input id="msaYears" type="number" min="1" max="6" value="'+defYears+'">'+
     '<label>Renewal uplift % per year (Year 2 onward)</label><div id="msaUpliftBox" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:9px"></div>'+
-    (mode!=="coop"?('<h4>Per-module billing dates &amp; schedule</h4><div style="font-size:11.5px;color:#5c6a7d;margin-bottom:8px">Seeded from the Rollout Timeline on the quote. Months are counted inclusively. Check “Bill on GA” to move a not-yet-GA module to Schedule B.</div>'+pillars):('<h4>IEP go-live (co-op)</h4><div style="font-size:11.5px;color:#5c6a7d;margin-bottom:8px">Co-ops purchase IEP only. If go-live is after the fiscal-year start, Year 1 IEP is prorated and billed on GA certification (Schedule B).</div><div class="row"><div><label>Go-live month</label><select id="msaCoopGAM">'+moOpts(CT?CT.ga.m:11)+'</select></div><div><label>&nbsp;</label><input id="msaCoopGAY" type="number" value="'+(CT?CT.ga.y:yr)+'"></div></div>'))+
+    (mode!=="coop"?('<h4>Per-module billing dates &amp; schedule</h4><div style="font-size:11.5px;color:#5c6a7d;margin-bottom:8px">Seeded from the Rollout Timeline on the quote. Months are counted inclusively. Check “Bill at go-live” to move a later-start module to Schedule B.</div>'+pillars):('<h4>IEP go-live (co-op)</h4><div style="font-size:11.5px;color:#5c6a7d;margin-bottom:8px">Co-ops purchase IEP only. If go-live is after the fiscal-year start, Year 1 IEP is prorated and billed at go-live (Schedule B).</div><div class="row"><div><label>Go-live month</label><select id="msaCoopGAM">'+moOpts(CT?CT.ga.m:11)+'</select></div><div><label>&nbsp;</label><input id="msaCoopGAY" type="number" value="'+(CT?CT.ga.y:yr)+'"></div></div>'))+
     '<h4>Buyer info</h4><div style="font-size:11.5px;color:#5c6a7d">Pulled from the proposal fields on the quote. Edit those fields and reopen to refresh.</div>';
   document.querySelectorAll(".gaP").forEach(function(p){
     function upd(){ var sm=+p.querySelector(".pSM").value,sy=+p.querySelector(".pSY").value; var tsmN=+(document.getElementById("msaSM")||{value:tsm}).value; var mo=((tsmN-sm+11)%12)+1; var _ei=sm+(mo-1); p.querySelector(".pEM").value=_ei%12; p.querySelector(".pEY").value=sy+Math.floor(_ei/12); p.querySelector(".pMonths").textContent=mo+" mo"; recompute(); }
@@ -4352,7 +4352,7 @@ window.MSAGen.openMSA=openMSA;
 
 </script>
 <script>
-/* ===== Rollout Timeline — shared per-pillar GA dates + prorated Year 1 (augments calculator; engine untouched) ===== */
+/* ===== Rollout Timeline — shared per-pillar go-live dates + prorated Year 1 (augments calculator; engine untouched) ===== */
 (function(){
 "use strict";
 if(!window.MSAGen) return;
@@ -4361,16 +4361,16 @@ function mo(sel){var o="";for(var i=0;i<12;i++)o+='<option value="'+i+'"'+(i==se
 function money(n){return "$"+(Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
 
 /* ===================================================================
-   EDIT ME: default go-live / GA targets per pillar.
+   EDIT ME: default go-live dates per pillar.
    m = month (0=Jan … 11=Dec), y = year.  Set y:null for "live at contract start".
-   b:true marks the module GA-pending (billed on certification → Schedule B).
+   b:true marks the module as billed at go-live (Schedule B).
    Placeholders below — replace with your real rollout plan as dates firm up.
    =================================================================== */
 var GA_TARGETS={
-  RTI:  {m:7,  y:2026, b:false},   // GA 8/1/2026 — live at contract start (Schedule A)
-  "504":{m:7,  y:2026, b:false},   // GA 8/1/2026 — live at contract start (Schedule A)
-  IEP:  {m:10, y:2026, b:true},    // GA 11/1/2026 — per K12 Plus release calendar (billed on certification, Schedule B)
-  LPAC: {m:3,  y:2027, b:true}     // GA PLACEHOLDER (after IEP GA; date not yet set by K12 Plus) — Schedule B
+  RTI:  {m:7,  y:2026, b:false},   // go-live 8/1/2026 — live at contract start (Schedule A)
+  "504":{m:7,  y:2026, b:false},   // go-live 8/1/2026 — live at contract start (Schedule A)
+  IEP:  {m:10, y:2026, b:true},    // go-live 11/1/2026 — per K12 Plus release calendar (billed at go-live, Schedule B)
+  LPAC: {m:3,  y:2027, b:true}     // go-live PLACEHOLDER (after IEP; date not yet set by K12 Plus) — Schedule B
 };
 window.GA_TARGETS=GA_TARGETS;
 
@@ -4411,7 +4411,7 @@ function ensureCard(){
   card.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px"><div style="font-weight:800;font-size:13px;color:#1F3A5F">📅 Pillars — Counts &amp; Rollout</div>'+
     '<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="color:#6b7280">Fiscal-year start</span><select id="roStartM">'+mo(window.ROLLOUT.start.m)+'</select><input id="roStartY" type="number" style="width:70px" value="'+window.ROLLOUT.start.y+'"></div></div>'+
     '<div id="roRows"></div>'+
-    '<div style="font-size:11px;color:#6b7280;margin-top:6px">Set your fiscal-year start once (the contract anchor), then each module’s go-live date. Year 1 pro-rates from each module’s go-live through the end of that fiscal year, so every module renews aligned to your fiscal year. Counts and dates flow into Generate MSA. GA-pending modules bill on certification (Schedule B). Blank count = auto from district.</div>';
+    '<div style="font-size:11px;color:#6b7280;margin-top:6px">Set your fiscal-year start once (the contract anchor), then each module’s go-live date. Year 1 pro-rates from each module’s go-live through the end of that fiscal year, so every module renews aligned to your fiscal year. Counts and dates flow into Generate MSA. Modules set to bill at go-live appear on Schedule B. Blank count = auto from district.</div>';
   sh.insertAdjacentElement("afterend",card);
   document.getElementById("roStartM").onchange=onStart;
   document.getElementById("roStartY").oninput=onStart;
@@ -4434,7 +4434,7 @@ function renderRows(){
       '<input class="roCnt" type="number" min="0" value="'+cv+'" placeholder="#" title="Student count (blank = auto from district)" style="width:100%;padding:3px 6px;border:1px solid #d1d5db;border-radius:5px;font-size:12px">'+
       '<div style="display:grid;grid-template-columns:auto 1fr 64px;gap:6px;align-items:center"><span style="font-size:11px;color:#6b7280">Go-live</span><select class="roM">'+mo(p.sm)+'</select><input class="roY" type="number" value="'+p.sy+'"></div>'+
       '<div class="roMo" style="font-size:12px;font-weight:700;min-width:78px;text-align:right;color:'+(n>=12?"#16a34a":(n<=0?"#dc2626":"#b4690e"))+'">'+n+' mo in Yr1</div>'+
-      '<label style="font-size:11px;font-weight:600;color:#6b7280;white-space:nowrap"><input type="checkbox" class="roB"'+(p.b?" checked":"")+'> GA‑pending</label>'+
+      '<label style="font-size:11px;font-weight:600;color:#6b7280;white-space:nowrap"><input type="checkbox" class="roB"'+(p.b?" checked":"")+'> Bill at go-live</label>'+
     '</div>';
   }).join("");
   host.querySelectorAll(".roRow").forEach(function(row){
@@ -4478,7 +4478,7 @@ function ensureCoopCard(){
   card.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px"><div style="font-weight:800;font-size:13px;color:#6d28d9">🤝 Co-op IEP Rollout</div>'+
     '<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="color:#6b7280">Fiscal-year start</span><select id="coopStartM">'+mo(window.COOP_T.start.m)+'</select><input id="coopStartY" type="number" style="width:70px" value="'+window.COOP_T.start.y+'"></div></div>'+
     '<div id="coopRows"></div>'+
-    '<div style="font-size:11px;color:#6b7280;margin-top:6px">Co-ops purchase IEP only. If go-live is after the fiscal-year start, Year 1 IEP is prorated and billed on GA certification (Schedule B). This date flows into Generate MSA.</div>';
+    '<div style="font-size:11px;color:#6b7280;margin-top:6px">Co-ops purchase IEP only. If go-live is after the fiscal-year start, Year 1 IEP is prorated and billed at go-live (Schedule B). This date flows into Generate MSA.</div>';
   sh.insertAdjacentElement("afterend",card);
   document.getElementById("coopStartM").onchange=function(){window.COOP_T.start.m=+this.value;update();};
   document.getElementById("coopStartY").oninput=function(){window.COOP_T.start.y=+this.value;update();};
@@ -4535,13 +4535,13 @@ function fillPanel(mode,deal,renewAnnual){
   document.getElementById("proY1").textContent=money(y1);
   var sched=document.getElementById("proSched");
   var sA='<div style="flex:1;min-width:150px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:7px 11px"><div style="font-size:10px;font-weight:700;color:#4338ca;text-transform:uppercase;letter-spacing:.04em">Invoiced at signing (Schedule A)</div><div style="font-size:16px;font-weight:800;color:#3730a3">'+money(schedA)+'</div></div>';
-  var sBhtml=(schedB>0)?'<div style="flex:1;min-width:150px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:7px 11px"><div style="font-size:10px;font-weight:700;color:#6d28d9;text-transform:uppercase;letter-spacing:.04em">Billed on GA certification (Schedule B)</div><div style="font-size:16px;font-weight:800;color:#5b21b6">'+money(schedB)+'</div></div>':'';
+  var sBhtml=(schedB>0)?'<div style="flex:1;min-width:150px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:7px 11px"><div style="font-size:10px;font-weight:700;color:#6d28d9;text-transform:uppercase;letter-spacing:.04em">Billed at go-live (Schedule B)</div><div style="font-size:16px;font-weight:800;color:#5b21b6">'+money(schedB)+'</div></div>':'';
   sched.innerHTML=sA+sBhtml;
   var chipsWrap=document.getElementById("proChipsWrap"), chips=document.getElementById("proChips");
   if(isPro){ chipsWrap.style.display="block"; chips.innerHTML=proMods.map(function(m){ return '<span style="display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #fcd34d;border-radius:999px;padding:4px 10px;font-size:11.5px"><strong style="color:#92400e">'+m.k+'</strong><span style="color:#b45309">'+m.mo+' mo</span><span style="color:#1F3A5F;font-weight:700">'+money(m.amt)+'</span>'+(m.save>0?'<span style="color:#15803d">saves '+money(m.save)+'</span>':'')+'</span>'; }).join(""); }
   else { chipsWrap.style.display="none"; chips.innerHTML=""; }
   var payer=(mode==="coop")?"Co-op":"District";
-  var say=payer+" pays "+money(schedA)+" at signing"+(schedB>0?", then "+money(schedB)+" when GA-pending modules certify":"")+((renewAnnual>0)?"; renews at ~"+money(renewAnnual)+"/year.":".");
+  var say=payer+" pays "+money(schedA)+" at signing"+(schedB>0?", then "+money(schedB)+" when those modules go live":"")+((renewAnnual>0)?"; renews at ~"+money(renewAnnual)+"/year.":".");
   document.getElementById("proSay").textContent=say;
 }
 function fillWarnings(mode,deal){
@@ -4575,7 +4575,7 @@ function buildPreflightHTML(mode,deal,warns){
     '<table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:10px"><thead><tr style="background:#1F3A5F;color:#fff"><th style="padding:6px 8px;text-align:left">Module</th><th style="padding:6px 8px;text-align:right">Count</th><th style="padding:6px 8px;text-align:center">Go-live</th><th style="padding:6px 8px;text-align:center">Yr1</th><th style="padding:6px 8px;text-align:right">Recurring (Yr1)</th><th style="padding:6px 8px;text-align:center">Sched</th></tr></thead><tbody>'+rows+'</tbody></table>'+
     '<div style="font-size:12px;color:#374151;margin-bottom:8px">Discounts: '+disc+(custom?' &nbsp;·&nbsp; Custom: '+custom:'')+'</div>'+
     '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0"><div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 10px"><div style="font-size:11px;color:#3b82f6;font-weight:700">Recurring (Yr1)</div><div style="font-size:16px;font-weight:800;color:#1d4ed8">'+money(recur)+'</div></div><div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px 10px"><div style="font-size:11px;color:#ea580c;font-weight:700">One-Time</div><div style="font-size:16px;font-weight:800;color:#c2410c">'+money(one)+'</div></div><div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:8px 10px"><div style="font-size:11px;color:#4f46e5;font-weight:700">Year 1 Total</div><div style="font-size:16px;font-weight:800;color:#3730a3">'+money(y1)+'</div></div></div>'+
-    '<div style="font-size:12.5px;background:#f0f7ff;border-left:3px solid #1a56db;padding:7px 11px;border-radius:4px"><strong>At signing (Schedule A): '+money(schedA)+'</strong>'+(schedB>0?' &nbsp;·&nbsp; On GA certification (Schedule B): '+money(schedB):'')+'</div>'+
+    '<div style="font-size:12.5px;background:#f0f7ff;border-left:3px solid #1a56db;padding:7px 11px;border-radius:4px"><strong>At signing (Schedule A): '+money(schedA)+'</strong>'+(schedB>0?' &nbsp;·&nbsp; At go-live (Schedule B): '+money(schedB):'')+'</div>'+
   '</div>';
 }
 var _pfAction=null;

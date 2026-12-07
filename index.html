@@ -4367,16 +4367,16 @@ function money(n){return "$"+(Math.round(n*100)/100).toLocaleString(undefined,{m
    Placeholders below — replace with your real rollout plan as dates firm up.
    =================================================================== */
 var GA_TARGETS={
-  RTI:  {m:7,  y:2026, b:false},   // go-live 8/1/2026 — live at contract start (Schedule A)
-  "504":{m:7,  y:2026, b:false},   // go-live 8/1/2026 — live at contract start (Schedule A)
+  RTI:  {m:8,  y:null, b:false},   // live at contract start (follows fiscal-year start) (Schedule A)
+  "504":{m:8,  y:null, b:false},   // live at contract start (follows fiscal-year start) (Schedule A)
   IEP:  {m:10, y:2026, b:true},    // go-live 11/1/2026 — per K12 Plus release calendar (billed at go-live, Schedule B)
   LPAC: {m:3,  y:2027, b:true}     // go-live PLACEHOLDER (after IEP; date not yet set by K12 Plus) — Schedule B
 };
 window.GA_TARGETS=GA_TARGETS;
 
 var now=new Date();
-window.ROLLOUT={ start:{m:7,y:now.getFullYear()}, mobileDiscount:true, pil:{} };
-window.COOP_T={ start:{m:7,y:now.getFullYear()}, ga:{m:(GA_TARGETS.IEP&&GA_TARGETS.IEP.y!=null?GA_TARGETS.IEP.m:7), y:(GA_TARGETS.IEP&&GA_TARGETS.IEP.y!=null?GA_TARGETS.IEP.y:now.getFullYear())} };
+window.ROLLOUT={ start:{m:8,y:2026}, mobileDiscount:true, pil:{} };
+window.COOP_T={ start:{m:8,y:2026}, ga:{m:(GA_TARGETS.IEP&&GA_TARGETS.IEP.y!=null?GA_TARGETS.IEP.m:7), y:(GA_TARGETS.IEP&&GA_TARGETS.IEP.y!=null?GA_TARGETS.IEP.y:now.getFullYear())} };
 function termEnd(){ var s=window.ROLLOUT.start; return {m:(s.m+11)%12, y:s.y+((s.m+11)>=12?1:0)}; }
 function seed(m){ var g=GA_TARGETS[m]||{m:null,y:null,b:false}; var s=window.ROLLOUT.start; return {sm:(g.y==null?s.m:g.m),sy:(g.y==null?s.y:g.y),b:!!g.b}; }
 function monthsIn(p){ var fs=window.ROLLOUT.start.m; var n=((fs-(+p.sm)+11)%12)+1; return n; }

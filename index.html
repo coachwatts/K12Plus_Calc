@@ -3958,7 +3958,7 @@ function buildDistrictExhibit(d,blocks,H1,H2,P,TBL){
     P("Billed at the contract start date. No subscription fees are due until "+csLabel+".");
     var rRows=[];
     d.pillars.forEach(function(p){ rRows.push([p.name,m2(p.base),p.students.toLocaleString()+" students @ "+m2(p.per)+"/student",termLabelP(p),m2(p.grossPro)]); });
-    if(d.mobile.annual>0) rRows.push(["Mobile Access (Annual)","","District-wide","12 months",m2(d.mobile.annual)]);
+    if(d.mobile.annual>0) rRows.push(["Mobile Access (Annual)","","District-wide",((d.mobile.termMonths&&d.mobile.termMonths<12)?(d.mobile.termMonths+" months"):"12 months"),m2(d.mobile.annual)]);
     var _ad=Math.round((d.pillars.reduce(function(a,p){return a+p.disc;},0)+(d.mobile.discount||0))*100)/100;
     if(_ad>0) rRows.push([discLabel(d.mobile.discountOn&&d.mobile.discount>0),"","","N/A",m2(-_ad)]);
     if(d.customLines) d.customLines.forEach(function(l){ var amt=Math.abs(l.amount||0); if(!amt||!(l.desc||"").trim())return; if((l.type||"").indexOf("annual")<0)return; var isD=(l.type||"").indexOf("discount")===0; rRows.push([(isD?"Less: ":"")+l.desc,"","Annual","12 months",m2(isD?-amt:amt)]); });
@@ -3976,7 +3976,7 @@ function buildDistrictExhibit(d,blocks,H1,H2,P,TBL){
   if(B.length) P("These products are billable immediately upon PO issuance and contract execution. Amounts reflect each product’s Year 1 billing window.");
   var aRows=[];
   A.forEach(function(p){ aRows.push([p.name,m2(p.base),p.students.toLocaleString()+" students @ "+m2(p.per)+"/student",termLabelP(p),m2(p.grossPro)]); });
-  if(d.mobile.annual>0) aRows.push(["Mobile Access (Annual)","","District-wide","12 months",m2(d.mobile.annual)]);
+  if(d.mobile.annual>0) aRows.push(["Mobile Access (Annual)","","District-wide",((d.mobile.termMonths&&d.mobile.termMonths<12)?(d.mobile.termMonths+" months"):"12 months"),m2(d.mobile.annual)]);
   if(d.mobile.enablement>0) aRows.push(["Mobile Enablement (One-Time)","","One-time setup fee","N/A",m2(d.mobile.enablement)]);
   var aDisc=Math.round((A.reduce(function(a,p){return a+p.disc;},0)+(d.mobile.discount||0))*100)/100;
   if(aDisc>0) aRows.push([discLabel(d.mobile.discountOn&&d.mobile.discount>0),"","","N/A",m2(-aDisc)]);
@@ -4112,13 +4112,26 @@ function districtDeal(ui){
   var combinedY1=Math.round((totalA+totalB)*100)/100;
   var oneTime=enablement+implNet;
   var fullRenew=saasGross+mobileAnnual;
+  // Prorate recurring mobile to the licensing's first-term length when the licensing itself is prorated.
+  var mobileTermMonths=12, mobileAnnualY1=mobileAnnual, mobDiscY1=mobDisc;
+  if(pillars.length && mobileAnnual>0){
+    var _maxm=pillars.reduce(function(a,p){return Math.max(a,p.months||0);},0);
+    if(_maxm>0 && _maxm<12){
+      mobileTermMonths=_maxm;
+      mobileAnnualY1=Math.round(mobileAnnual*_maxm/12*100)/100;
+      mobDiscY1=Math.round(mobDisc*_maxm/12*100)/100;
+      var _mDelta=Math.round(((mobileAnnual-mobDisc)-(mobileAnnualY1-mobDiscY1))*100)/100;
+      totalA=Math.round((totalA-_mDelta)*100)/100;
+      combinedY1=Math.round((combinedY1-_mDelta)*100)/100;
+    }
+  }
   var nYears=Math.max(1,parseInt(ui.showYears)||termYears);
   var uplifts=Array.isArray(ui.uplifts)?ui.uplifts:[];
   var ramp=buildRampYears(nYears,fullRenew,uplifts);
   if(ramp.years.length){ ramp.years[0].recur=Math.round((combinedY1-oneTime)*100)/100; ramp.years[0].pct=null; }
   return {mode:"district",buyer:ui.buyer,rep:ui.rep,governingState:ui.governingState,
     order:{soNumber:ui.soNumber,orderDate:ui.orderDate,effDate:ui.effDate,termYears:termYears,startMonth:startM,startYear:startY,endMonth:endM,endYear:endY},
-    pillars:pillars,mobile:{annual:mobileAnnual,enablement:enablement,discount:mobDisc,discountOn:!!ui.mobileDiscount},
+    pillars:pillars,mobile:{annual:mobileAnnualY1,annualFull:mobileAnnual,enablement:enablement,discount:mobDiscY1,discountOn:!!ui.mobileDiscount,termMonths:mobileTermMonths},
     implementation:{base:S.implBase||0,net:S.implNet||0,included:!!S.implIncl},
     discounts:discounts,effRate:effRate,saasGross:saasGross,totalSaasDisc:totalDisc,
     ramp:ramp,uplifts:uplifts,oneTime:oneTime,

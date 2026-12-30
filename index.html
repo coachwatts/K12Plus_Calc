@@ -257,19 +257,32 @@ h1{font-size:17px;font-weight:700;color:#111}
   </div>
 
   <div>
-    <div class="sec">Pillars</div>
+    <div class="sec">Co-op Agreement Modules</div>
+    <div style="font-size:10px;color:#6b7280;margin-bottom:4px;font-style:italic">What the <strong>co-op</strong> buys as one customer. Shared-base factor applies here.</div>
     <div class="mod-grid" id="coopModGrid">
-      <div class="mb" data-cmod="RTI" onclick="toggleCoopMod('RTI')">RTI</div>
-      <div class="mb" data-cmod="504" onclick="toggleCoopMod('504')">504</div>
-      <div class="mb" data-cmod="LPAC" onclick="toggleCoopMod('LPAC')">LPAC</div>
-      <div class="mb on" data-cmod="IEP" onclick="toggleCoopMod('IEP')">IEP</div>
+      <div class="mb on" data-cmod="IEP" onclick="toggleCoopMod('IEP')" title="IEP is always at co-op level">IEP <span style="font-size:9px;opacity:.8">(always)</span></div>
+      <div class="mb" data-cmod="504" onclick="toggleCoopMod('504')" title="Some co-ops buy 504 at co-op level">504 <span style="font-size:9px;opacity:.8">(optional)</span></div>
+    </div>
+    <div class="sec" style="margin-top:10px">À la Carte — Member District Modules</div>
+    <div style="font-size:10px;color:#6b7280;margin-bottom:4px;font-style:italic">What <strong>each member district</strong> buys individually from K12 Plus. See À la Carte card below.</div>
+    <div class="mod-grid" id="alaCarteGrid">
+      <div class="mb on" data-amod="RTI" onclick="toggleAlaCarte('RTI')">RTI</div>
+      <div class="mb on" data-amod="LPAC" onclick="toggleAlaCarte('LPAC')">LPAC</div>
+      <div class="mb on" data-amod="504" onclick="toggleAlaCarte('504')" id="alaCarte504">504</div>
+    </div>
+    <div class="fg" style="margin-top:8px">
+      <label style="font-size:11px">À la Carte Discount (off List)</label>
+      <div style="display:flex;align-items:center;gap:6px">
+        <input type="number" id="alaCarteDisc" value="20" min="0" max="35" step="0.5" oninput="renderAlaCarteTable();calcCoop()" style="width:60px;padding:4px 7px;border:1px solid #d1d5db;border-radius:6px;background:#fffbeb;color:#00008b;font-weight:700;font-size:12px">
+        <span style="color:#9ca3af;font-size:11px">% off list per district</span>
+      </div>
     </div>
     <div class="sec">Pricing Settings</div>
-    <div class="fg"><label>Rate Card</label>
-      <select id="coopRateCard" onchange="renderMemberTable();calcCoop()">
-        <option value="Floor">Floor</option>
+    <div class="fg"><label>Rate Card <span style="font-size:10px;color:#7e22ce;font-weight:400">(Floor = Texas Co-op 50 default)</span></label>
+      <select id="coopRateCard" onchange="renderMemberTable();if(typeof renderAlaCarteTable==='function')renderAlaCarteTable();if(typeof applySharedBase==='function')applySharedBase();else calcCoop()">
+        <option value="Floor" selected>Floor</option>
         <option value="Target">Target</option>
-        <option value="List" selected>List</option>
+        <option value="List">List</option>
       </select>
     </div>
     <div class="fg"><label>Contract Term</label>
@@ -294,10 +307,58 @@ h1{font-size:17px;font-weight:700;color:#111}
     </div>
   </div>
 
-  <div class="acc" id="accDiscC">
-    <div class="acc-hdr" onclick="toggleAcc('accDiscC')"><div class="sec">Discounts</div><span class="acc-arrow">&#9656;</span></div>
+  <!-- ═════ Texas Co-op Shared-Base Pricing Model ═════ -->
+  <div class="acc open" id="accSharedBase" style="background:#fdf4ff;border:1px solid #e9d5ff;border-radius:8px;padding:8px 10px;margin-bottom:6px">
+    <div class="acc-hdr" onclick="toggleAcc('accSharedBase')">
+      <div class="sec" style="color:#7e22ce;font-size:11px">🤝 Shared-Base Pricing <span class="acc-badge purple" id="sharedBaseBadge">AUTO</span></div>
+      <span class="acc-arrow">&#9656;</span>
+    </div>
     <div class="acc-body">
-    <div style="font-size:10px;color:#9ca3af;margin-bottom:6px;font-style:italic">Enter % <em>or</em> $ — dollar amount overrides %</div>
+      <div class="toggle-row" style="padding:2px 0 6px">
+        <span style="font-size:12px;color:#374151;font-weight:600">Apply Texas Co-op Model</span>
+        <label class="toggle"><input type="checkbox" id="sharedBaseOn" checked onchange="applySharedBase()"><span class="slider"></span></label>
+      </div>
+      <div style="font-size:10px;color:#6b7280;margin-bottom:6px;font-style:italic">Co-op buys <strong>IEP</strong> (always) and optionally <strong>504</strong> as one agreement. Tier factor cuts the combined base for those modules. Per-student stays at floor. Everything else — RTI, LPAC, and 504 if not at co-op level — is <strong>à la carte per member district</strong> (see purple card below).</div>
+
+      <div style="background:#fff;border:1px solid #e9d5ff;border-radius:6px;padding:6px 8px;margin-bottom:6px">
+        <div class="coop-info-row"><span class="k">Districts</span><span class="v" id="sbDistricts">—</span></div>
+        <div class="coop-info-row"><span class="k">Tier</span><span class="v"><span class="tier-pill-coop" id="sbTier">—</span></span></div>
+        <div class="coop-info-row"><span class="k">Base Factor</span><span class="v" id="sbFactor">—</span></div>
+      </div>
+
+      <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:6px 8px;margin-bottom:6px">
+        <div class="coop-info-row"><span class="k">Combined Base (Floor)</span><span class="v" style="color:#111" id="sbBaseFloor">—</span></div>
+        <div class="coop-info-row"><span class="k">× Factor</span><span class="v" style="color:#111" id="sbBaseFactorMult">—</span></div>
+        <div class="coop-info-row" style="border-top:1px solid #e5e7eb;padding-top:4px;margin-top:2px"><span class="k" style="font-weight:700">Shared Co-op Base</span><span class="v" style="color:#7e22ce;font-size:13px" id="sbShared">—</span></div>
+      </div>
+
+      <div style="font-size:10px;color:#6b7280;margin-bottom:4px"><strong>Tier logic:</strong><br>
+        1–2 districts → <strong>100%</strong> (standard district pricing)<br>
+        3–5 districts → <strong>65%</strong> (Tier 3)<br>
+        6–10 districts → <strong>60%</strong> (Tier 2)<br>
+        11+ districts → <strong>50%</strong> (Tier 1 — "Texas Co-op 50")
+      </div>
+
+      <div class="fg" style="margin-top:6px">
+        <label style="font-size:11px;color:#6b7280">Manual Factor Override <span style="color:#dc2626">(approval required)</span></label>
+        <select id="sbOverride" onchange="applySharedBase()" style="font-size:12px;padding:4px 7px">
+          <option value="auto" selected>Auto (recommended)</option>
+          <option value="0.40">40% — Strategic lighthouse (CRO/CEO)</option>
+          <option value="0.45">45% — Strategic lighthouse (CRO/CEO)</option>
+          <option value="0.50">50% — Force Tier 1 (sales leadership)</option>
+          <option value="0.60">60% — Force Tier 2 (sales leadership)</option>
+          <option value="0.65">65% — Force Tier 3 (sales leadership)</option>
+          <option value="0.80">80% — Loose consortium</option>
+          <option value="1.00">100% — No co-op pricing</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="acc" id="accDiscC">
+    <div class="acc-hdr" onclick="toggleAcc('accDiscC')"><div class="sec">Additional Discounts</div><span class="acc-arrow">&#9656;</span></div>
+    <div class="acc-body">
+    <div style="font-size:10px;color:#9ca3af;margin-bottom:6px;font-style:italic">Enter % <em>or</em> $ — dollar amount overrides %. <strong>Note:</strong> when Shared-Base is ON, the base discount field below is auto-set by the tier factor. Clear the toggle to enter a manual base discount.</div>
     <div class="dr" style="flex-wrap:wrap;gap:4px">
       <label style="width:100%">Base Fee Discount <span style="font-weight:400;color:#9ca3af">(base fees only)</span></label>
       <input type="number" id="coopDisc" value="0" min="0" max="35" step="0.5" placeholder="%" oninput="calcCoop()" style="width:60px">
@@ -783,6 +844,27 @@ h1{font-size:17px;font-weight:700;color:#111}
     </div>
   </div>
 
+  <!-- ═════ À la Carte Member Pricing (modules NOT at co-op level) ═════ -->
+  <div class="card" id="alaCarteCard" style="display:none;background:#fdf4ff;border:1px solid #e9d5ff">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">
+      <div class="ct" style="margin-bottom:0;color:#7e22ce">À la Carte Member District Pricing</div>
+      <div style="font-size:11px;color:#7e22ce;font-weight:700" id="alaCarteDiscLabel">20% off list</div>
+    </div>
+    <div style="font-size:11px;color:#6b7280;margin-bottom:0.5rem;font-style:italic">
+      Each member district buys these modules individually from K12 Plus at the co-op discount. Billed per district, not through the co-op agreement.
+    </div>
+    <div class="member-table-wrap" style="max-height:340px;overflow-y:auto">
+      <table class="member-table" id="alaCarteTable">
+        <thead id="alaCarteHead"></thead>
+        <tbody id="alaCarteBody"></tbody>
+        <tfoot id="alaCarteFoot"></tfoot>
+      </table>
+    </div>
+    <div style="font-size:10px;color:#6b7280;margin-top:6px;font-style:italic">
+      Member districts may buy any combination — RTI only, LPAC only, both, etc. Mobile is comped for all co-op member districts.
+    </div>
+  </div>
+
   <div class="card" id="breakdownCard">
     <div class="ct">Pricing Breakdown</div>
     <div class="pr"><span class="lbl">Annual SaaS (gross)</span><span class="val" id="saasGross">—</span></div>
@@ -803,6 +885,9 @@ h1{font-size:17px;font-weight:700;color:#111}
     <div class="pr" id="addonOneRow" style="display:none"><span class="lbl">Add-on services (one-time)</span><span class="val" id="addonOneVal">—</span></div>
     <div class="dvd"></div>
     <div class="pr tot"><span class="lbl">Year 1 Total</span><span class="val" id="year1TotalBottom">—</span></div>
+    <div style="font-size:10px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:6px 8px;margin-top:8px;font-style:italic">
+      <strong>Note:</strong> All travel expenses for onsite visits are billed <strong>at cost</strong> and are not included in the subscription or implementation fees above.
+    </div>
   </div>
 
   <div class="card" id="pilotCard">
@@ -1377,6 +1462,11 @@ function showCoopProposal(){
 
   ${comments?`<div style="margin-bottom:1.25rem;background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:0.75rem 1rem"><div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#92400e;margin-bottom:3px">Notes</div><div style="font-size:12px;color:#78350f">${comments}</div></div>`:''}
 
+  <div style="margin-bottom:1.25rem;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:0.75rem 1rem">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#92400e;margin-bottom:3px">Travel Expenses</div>
+    <div style="font-size:12px;color:#78350f">All travel expenses for onsite visits are billed <strong>at cost</strong> and are not included in the subscription fees, implementation fees, or other amounts shown in this proposal. K12 Plus will secure co-op approval before incurring any travel expense.</div>
+  </div>
+
   <div style="margin-bottom:1.25rem">
     <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#111;margin-bottom:10px;padding-top:0.75rem;border-top:1px solid #e5e7eb">Key Terms Summary</div>
     ${TERMS}
@@ -1560,6 +1650,10 @@ function showProposal(){
   <div style="margin-bottom:1.25rem"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#111;margin-bottom:7px">Discount Summary</div>
   <table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#f9fafb"><th style="${th}">Discount Type</th><th style="${thr}">Rate</th><th style="${thr}">Amount</th></tr></thead><tbody>${discR}</tbody><tfoot><tr><td colspan="2" style="padding:7px 10px;border-top:1px solid #e5e7eb;font-weight:700">Total Discounts Applied</td><td style="padding:7px 10px;border-top:1px solid #e5e7eb;text-align:right;font-weight:700;color:#dc2626;font-size:13px">${fmt(s.totalDiscount)}</td></tr></tfoot></table></div>
   ${comments?`<div style="margin-bottom:1.25rem;background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:0.75rem 1rem"><div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#92400e;margin-bottom:3px">Notes</div><div style="font-size:12px;color:#78350f">${comments}</div></div>`:""}
+  <div style="margin-bottom:1.25rem;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:0.75rem 1rem">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#92400e;margin-bottom:3px">Travel Expenses</div>
+    <div style="font-size:12px;color:#78350f">All travel expenses for onsite visits are billed <strong>at cost</strong> and are not included in the subscription fees, implementation fees, or other amounts shown in this proposal. K12 Plus will secure district approval before incurring any travel expense.</div>
+  </div>
   <div style="margin-bottom:1.25rem"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#111;margin-bottom:10px;padding-top:0.75rem;border-top:1px solid #e5e7eb">Key Terms Summary</div>${TERMS}</div>
   <div style="border-top:2px solid #1a56db;padding-top:1.25rem">
     <div style="font-size:12px;color:#374151;margin-bottom:1.25rem">By signing below, the parties agree to the terms and pricing outlined in this proposal.</div>
@@ -1647,7 +1741,10 @@ function selectCoop(idx){
   document.getElementById('memberSchoolCard').style.display='block';
   loadMemberSchools(co);
   renderMemberTable();
-  calcCoop();
+  if(typeof renderAlaCarteTable==='function') renderAlaCarteTable();
+  // Apply Texas Co-op Shared-Base Model (sets coopDisc per tier factor, then calls calcCoop)
+  if(typeof applySharedBase==='function') applySharedBase();
+  else calcCoop();
   showRampCardIfEligible();
 }
 
@@ -1870,14 +1967,138 @@ function loadMemberSchools(coopData){
 // Co-op/SSA agreements cover the IEP pillar only.
 const COOP_PILLAR = 'IEP'; // legacy default (single-pillar fallback)
 // Multi-pillar support: which pillars are selected in the co-op panel
+// Only IEP (always) and 504 (optional) can be at co-op level. RTI/LPAC are always à la carte.
 let coopSelMods = ['IEP'];
+// Which modules each member district buys à la carte (individually from K12 Plus).
+// RTI and LPAC default on; 504 defaults on unless/until it's moved to the co-op level.
+let alaCarteMods = ['RTI', 'LPAC', '504'];
+
 function coopSelectedPillars(){ return coopSelMods.length ? coopSelMods.slice() : ['IEP']; }
+function alaCarteSelectedMods(){
+  // Exclude anything already at co-op level
+  return alaCarteMods.filter(m => !coopSelMods.includes(m));
+}
+
 function toggleCoopMod(m){
-  const i=coopSelMods.indexOf(m);
-  if(i>-1){ if(coopSelMods.length>1) coopSelMods.splice(i,1); }
+  // IEP is always on — can't be toggled off
+  if(m === 'IEP') return;
+  const i = coopSelMods.indexOf(m);
+  if(i > -1){ coopSelMods.splice(i, 1); }
   else { coopSelMods.push(m); }
-  document.querySelectorAll('#coopModGrid .mb').forEach(b=>b.classList.toggle('on', coopSelMods.includes(b.dataset.cmod)));
-  renderMemberTable(); calcCoop();
+  // When 504 moves to co-op level, also remove it from à la carte pricing display
+  document.querySelectorAll('#coopModGrid .mb').forEach(b => b.classList.toggle('on', coopSelMods.includes(b.dataset.cmod)));
+  // Keep à la carte 504 chip in sync: dim it if 504 is at co-op level
+  const ac504 = document.getElementById('alaCarte504');
+  if(ac504){
+    const at504Coop = coopSelMods.includes('504');
+    ac504.style.opacity = at504Coop ? '0.35' : '1';
+    ac504.style.pointerEvents = at504Coop ? 'none' : 'auto';
+    ac504.title = at504Coop ? 'Moved to co-op level' : 'Member district à la carte';
+  }
+  renderMemberTable();
+  if(typeof renderAlaCarteTable === 'function') renderAlaCarteTable();
+  if(typeof applySharedBase === 'function') applySharedBase(); else calcCoop();
+}
+
+function toggleAlaCarte(m){
+  const i = alaCarteMods.indexOf(m);
+  if(i > -1){ alaCarteMods.splice(i, 1); }
+  else { alaCarteMods.push(m); }
+  document.querySelectorAll('#alaCarteGrid .mb').forEach(b => b.classList.toggle('on', alaCarteMods.includes(b.dataset.amod)));
+  if(typeof renderAlaCarteTable === 'function') renderAlaCarteTable();
+  calcCoop();
+}
+
+// ═══════════════════════════════════════════════════════════
+// À LA CARTE MEMBER PRICING TABLE
+// Shows per-district pricing for modules NOT bought at co-op level,
+// at (default) 20% off list. Billed per district.
+// ═══════════════════════════════════════════════════════════
+function renderAlaCarteTable(){
+  const card = document.getElementById('alaCarteCard');
+  const head = document.getElementById('alaCarteHead');
+  const body = document.getElementById('alaCarteBody');
+  const foot = document.getElementById('alaCarteFoot');
+  const lbl  = document.getElementById('alaCarteDiscLabel');
+  if(!card || !head || !body || !foot) return;
+
+  const mods = alaCarteSelectedMods();
+  if(!currentCoop || !memberSchools.length || mods.length === 0){
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+
+  const discPct = (parseFloat(document.getElementById('alaCarteDisc')?.value) || 20) / 100;
+  if(lbl) lbl.textContent = (discPct*100).toFixed(discPct*100%1 ? 1 : 0) + '% off list';
+
+  // Build header: District | Tier | [RTI List, RTI Co-op, RTI Save] × each selected module | Row Total
+  const pLabel = {RTI:'RTI / MTSS','504':'504 Plans',LPAC:'LPAC / EL'};
+  let headHtml = '<tr><th>District</th><th>Tier</th>';
+  for(const m of mods){
+    headHtml += `<th class="r">${pLabel[m]||m}<br><span style="font-weight:400;opacity:.8">List</span></th>`;
+    headHtml += `<th class="r">${pLabel[m]||m}<br><span style="font-weight:400;opacity:.8">Co-op (${(discPct*100).toFixed(0)}% off)</span></th>`;
+    headHtml += `<th class="r">Save</th>`;
+  }
+  headHtml += '<th class="r">District Total</th></tr>';
+  head.innerHTML = headHtml;
+
+  // Rows: per district, per selected module, show list/co-op/save
+  let totals = {};
+  for(const m of mods) totals[m] = {list:0, coop:0, save:0};
+  let grandTotalDistrict = 0;
+
+  body.innerHTML = memberSchools.map(s => {
+    const t = memberTier(s);
+    let row = `<tr><td>${s.name}</td><td>${t}</td>`;
+    let distTot = 0;
+    for(const m of mods){
+      const listBase = P[t] ? P[t]['List'][m][0] : P['T2']['List'][m][0];
+      const listRate = P[t] ? P[t]['List'][m][1] : P['T2']['List'][m][1];
+      const cnt = memberPillarCount(s, m);
+      const listTotal = listBase + (listRate * cnt);
+      const coopTotal = listTotal * (1 - discPct);
+      const save = listTotal - coopTotal;
+      totals[m].list += listTotal;
+      totals[m].coop += coopTotal;
+      totals[m].save += save;
+      distTot += coopTotal;
+      row += `<td class="r">${fmtC(listTotal)}</td>`;
+      row += `<td class="r" style="color:#7e22ce;font-weight:700">${fmtC(coopTotal)}</td>`;
+      row += `<td class="r" style="color:#15803d;font-weight:600">${fmtC(save)}</td>`;
+    }
+    grandTotalDistrict += distTot;
+    row += `<td class="r" style="color:#7e22ce;font-weight:700">${fmtC(distTot)}</td></tr>`;
+    return row;
+  }).join('');
+
+  // Footer totals
+  let footHtml = '<tr class="total-row"><td><strong>TOTAL (' + memberSchools.length + ' districts)</strong></td><td></td>';
+  for(const m of mods){
+    footHtml += `<td class="r">${fmtC(totals[m].list)}</td>`;
+    footHtml += `<td class="r">${fmtC(totals[m].coop)}</td>`;
+    footHtml += `<td class="r">${fmtC(totals[m].save)}</td>`;
+  }
+  footHtml += `<td class="r">${fmtC(grandTotalDistrict)}</td></tr>`;
+  foot.innerHTML = footHtml;
+}
+
+// Return the total à la carte annual revenue (sum of per-district per-module co-op prices)
+function alaCarteTotalAnnual(){
+  const mods = alaCarteSelectedMods();
+  if(!mods.length || !memberSchools.length) return 0;
+  const discPct = (parseFloat(document.getElementById('alaCarteDisc')?.value) || 20) / 100;
+  let tot = 0;
+  for(const s of memberSchools){
+    const t = memberTier(s);
+    for(const m of mods){
+      const listBase = (P[t] || P['T2'])['List'][m][0];
+      const listRate = (P[t] || P['T2'])['List'][m][1];
+      const cnt = memberPillarCount(s, m);
+      tot += (listBase + listRate * cnt) * (1 - discPct);
+    }
+  }
+  return tot;
 }
 // Which count field on a member object a pillar uses
 const COOP_PILLAR_COUNT = {RTI:'rti', '504':'s504', LPAC:'lpac', IEP:'sped'};
@@ -1966,6 +2187,75 @@ function updatePillarCount(idx, field, val){
   renderMemberTable();
   calcCoop();
 }
+// ═══════════════════════════════════════════════════════════
+// TEXAS CO-OP SHARED-BASE PRICING MODEL (three-tier)
+// Applies a base factor (50/60/65/100%) to combined district base fees
+// based on district count. Per-student, mobile, and implementation
+// remain at floor — never discounted by this model.
+// ═══════════════════════════════════════════════════════════
+function sharedBaseTier(nDistricts){
+  if(nDistricts <= 2)  return {tier:'None',    factor:1.00, label:'Standard district pricing'};
+  if(nDistricts <= 5)  return {tier:'Tier 3',  factor:0.65, label:'3–5 districts — modest consolidation'};
+  if(nDistricts <= 10) return {tier:'Tier 2',  factor:0.60, label:'6–10 districts — real consolidation'};
+  return                      {tier:'Tier 1',  factor:0.50, label:'11+ districts — Texas Co-op 50'};
+}
+function _coopDistrictCount(){
+  // Count real districts (not empty/placeholder rows) — prefer live member table, fall back to co-op meta
+  if(memberSchools && memberSchools.length){
+    return memberSchools.filter(s=>s && s.name && s.name!=='nan' && s.name!=='Total').length;
+  }
+  return currentCoop ? (currentCoop.member_schools||0) : 0;
+}
+function applySharedBase(){
+  if(!currentCoop) return;
+  const on = document.getElementById('sharedBaseOn')?.checked;
+  const overrideSel = document.getElementById('sbOverride');
+  const overrideVal = overrideSel ? overrideSel.value : 'auto';
+  const n = _coopDistrictCount();
+  const auto = sharedBaseTier(n);
+  const useOverride = overrideVal !== 'auto';
+  const factor = useOverride ? parseFloat(overrideVal) : auto.factor;
+  const tierName = useOverride ? 'Manual' : auto.tier;
+
+  // Compute combined base at FLOOR (the memo anchors to floor base fees)
+  const curRc = document.getElementById('coopRateCard').value;
+  let baseAtFloor = 0, baseAtCard = 0;
+  if(memberSchools.length){
+    for(const s of memberSchools){
+      baseAtFloor += memberBaseAll(s,'Floor');
+      baseAtCard  += memberBaseAll(s, curRc);
+    }
+  } else if(currentCoop){
+    const _ct = /^T\d$/.test(currentCoop.tier) ? currentCoop.tier : 'T2';
+    baseAtFloor = coopRates(_ct,'Floor')[0];
+    baseAtCard  = coopRates(_ct, curRc)[0];
+  }
+  const shared = baseAtFloor * factor;
+  const badge = document.getElementById('sharedBaseBadge');
+  const setT = (id,v)=>{const el=document.getElementById(id); if(el) el.textContent=v;};
+  setT('sbDistricts', n>0 ? n.toLocaleString() : '—');
+  setT('sbTier', tierName + (useOverride ? ' (override)' : ''));
+  setT('sbFactor', (factor*100).toFixed(0)+'%');
+  setT('sbBaseFloor', baseAtFloor>0 ? '$'+Math.round(baseAtFloor).toLocaleString() : '—');
+  setT('sbBaseFactorMult', (factor*100).toFixed(0)+'%');
+  setT('sbShared', shared>0 ? '$'+Math.round(shared).toLocaleString() : '—');
+  if(badge) badge.textContent = on ? (useOverride ? 'OVERRIDE' : 'AUTO') : 'OFF';
+
+  // Push discount into existing pipeline: discount % on base fees = (1 - factor)
+  // Discount applies to the current rate card's combined base (since calcCoop uses rc-based base)
+  const discPct = (1 - factor) * 100;
+  const discEl  = document.getElementById('coopDisc');
+  const discDollarEl = document.getElementById('coopDiscDollar');
+  if(on){
+    if(discEl){ discEl.value = discPct.toFixed(1); discEl.disabled = true; discEl.style.background='#f3e8ff'; }
+    if(discDollarEl){ discDollarEl.value = ''; discDollarEl.disabled = true; discDollarEl.style.background='#f3e8ff'; }
+  } else {
+    if(discEl){ discEl.disabled = false; discEl.style.background='#fffbeb'; }
+    if(discDollarEl){ discDollarEl.disabled = false; discDollarEl.style.background='#fffbeb'; }
+  }
+  if(typeof calcCoop==='function') calcCoop();
+}
+
 // Current base discount % (decimal) from the co-op panel, for the member-table Co-op preview column
 function coopCurrentBaseDiscPct(){
   const dollar = parseFloat(document.getElementById('coopDiscDollar')?.value)||0;
@@ -1980,7 +2270,8 @@ function removeSchool(idx){
   memberSchools.splice(idx,1);
   memberSchools.forEach((s,i)=>s.id=i);
   renderMemberTable();
-  calcCoop();
+  if(typeof renderAlaCarteTable==='function') renderAlaCarteTable();
+  if(typeof applySharedBase==='function') applySharedBase(); else calcCoop();
 }
 
 function updateMemberTotals(){
@@ -2072,7 +2363,8 @@ function addSchool(name, enrollment){
     impl_fee: 0,
   });
   renderMemberTable();
-  calcCoop();
+  if(typeof renderAlaCarteTable==='function') renderAlaCarteTable();
+  if(typeof applySharedBase==='function') applySharedBase(); else calcCoop();
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -2786,6 +3078,11 @@ function showExpansionProposal(){
 
   ${comments?`<div style="margin-bottom:1.25rem;background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:0.75rem 1rem"><div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#92400e;margin-bottom:3px">Notes</div><div style="font-size:12px;color:#78350f">${comments}</div></div>`:''}
 
+  <div style="margin-bottom:1.25rem;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:0.75rem 1rem">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#92400e;margin-bottom:3px">Travel Expenses</div>
+    <div style="font-size:12px;color:#78350f">All travel expenses for onsite visits are billed <strong>at cost</strong> and are not included in the subscription fees, implementation fees, or other amounts shown in this proposal. K12 Plus will secure district approval before incurring any travel expense.</div>
+  </div>
+
   <div style="border-top:2px solid #065f46;padding-top:1.25rem">
     <div style="font-size:12px;color:#374151;margin-bottom:1.25rem">By signing below, the parties agree to the terms and pricing outlined in this proposal.</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:3rem">
@@ -3156,6 +3453,11 @@ function showRenewalProposal(){
   </div>
 
   ${comments?`<div style="margin-bottom:1.25rem;background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:0.75rem 1rem"><div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#92400e;margin-bottom:3px">Notes</div><div style="font-size:12px;color:#78350f">${comments}</div></div>`:''}
+
+  <div style="margin-bottom:1.25rem;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:0.75rem 1rem">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#92400e;margin-bottom:3px">Travel Expenses</div>
+    <div style="font-size:12px;color:#78350f">All travel expenses for onsite visits are billed <strong>at cost</strong> and are not included in the subscription fees or other amounts shown in this proposal. K12 Plus will secure district approval before incurring any travel expense.</div>
+  </div>
 
   <div style="border-top:2px solid #b45309;padding-top:1.25rem">
     <div style="font-size:12px;color:#374151;margin-bottom:1.25rem">By signing below, the parties agree to renew under the terms and pricing outlined in this proposal.</div>

@@ -1855,13 +1855,28 @@ function calcCoop(){
   const _ctLiveC=getCustomTotals();
   const year1=annualArr+implFeeNet+_ctLiveC.annual+_ctLiveC.onetime;
   const totalDiscAmt=aeDiscAmt+termDiscAmt+coopSDisc+coopIDiscAmt+coopBDiscAmt+coopEDisc;
-  const overMax=discPct>maxDisc;
+  // Shared-Base is on and using the auto tier factor → the discount is approved pricing policy,
+  // not AE discretion. Suppress the legacy C-tier "max discount" guardrail in that case.
+  // A manual override still triggers the warning (that's the point of calling it an override).
+  const _sbOn = !!(document.getElementById('sharedBaseOn')?.checked);
+  const _sbOverride = (document.getElementById('sbOverride')?.value || 'auto') !== 'auto';
+  const _sharedBaseApproved = _sbOn && !_sbOverride;
+
+  const overMax = discPct > maxDisc && !_sharedBaseApproved;
   const activeSped = memberSchools.length>0 ? memberSchools.reduce((a,s)=>a+(s.sped||0),0) : co.sped_students;
 
-  const _needsApproval = overMax || nonIepOverSoft;
-  document.getElementById('approvalBadge').textContent = overMax
-    ? '⚠ Exceeds tier max — approval required'
-    : (nonIepOverSoft ? '⚠ Non-IEP discount over 5% cap — approval required' : '✓ Within guardrails');
+  const _needsApproval = overMax || (nonIepOverSoft && !_sharedBaseApproved);
+  let _badgeText;
+  if(_sharedBaseApproved){
+    _badgeText = '✓ Shared-Base policy — approved';
+  } else if(overMax){
+    _badgeText = '⚠ Exceeds tier max — approval required';
+  } else if(nonIepOverSoft){
+    _badgeText = '⚠ Non-IEP discount over 5% cap — approval required';
+  } else {
+    _badgeText = '✓ Within guardrails';
+  }
+  document.getElementById('approvalBadge').textContent = _badgeText;
   document.getElementById('approvalBadge').className='al '+(_needsApproval?'a':'g');
   document.getElementById('mainTitle').textContent=co.name+' — Co-op Quote';
   document.getElementById('mainSub').textContent=co.tier+' · '+rc+' · '+term+' Year'+(term==='1'?'':'s')+' · '+coopSelectedPillars().join('+')+' · '+memberSchools.length+' schools';

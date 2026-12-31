@@ -250,9 +250,10 @@ h1{font-size:17px;font-weight:700;color:#111}
       <div class="coop-info-row"><span class="k">Type</span><span class="v" id="coopType">—</span></div>
       <div class="coop-info-row"><span class="k">Member Schools</span><span class="v" id="coopMembers">—</span></div>
       <div class="coop-info-row"><span class="k">SPED Students</span><span class="v" id="coopSped">—</span></div>
-      <div class="coop-info-row"><span class="k">Tier</span><span class="v"><span class="tier-pill-coop" id="coopTier">—</span></span></div>
-      <div class="coop-info-row"><span class="k">Max Discount</span><span class="v" id="coopMaxDisc">—</span></div>
       <div class="coop-info-row"><span class="k">Priority</span><span class="v" id="coopPriority">—</span></div>
+      <!-- Legacy C-tier rows: hidden when Shared-Base is on (the new policy governs) -->
+      <div class="coop-info-row" id="coopTierRow" style="display:none"><span class="k">Legacy SPED Tier</span><span class="v"><span class="tier-pill-coop" id="coopTier">—</span></span></div>
+      <div class="coop-info-row" id="coopMaxDiscRow" style="display:none"><span class="k">Legacy Max Discount</span><span class="v" id="coopMaxDisc">—</span></div>
     </div>
   </div>
 
@@ -367,7 +368,7 @@ h1{font-size:17px;font-weight:700;color:#111}
       <span style="color:#9ca3af;font-size:11px;align-self:center">$</span>
       <span class="dv" id="coopDiscVal" style="margin-left:auto">—</span>
     </div>
-    <div style="font-size:10px;color:#9ca3af;margin-bottom:4px;font-style:italic" id="coopMaxDiscNote">Max AE discount for this tier: —</div>
+    <div style="font-size:10px;color:#9ca3af;margin-bottom:4px;font-style:italic;display:none" id="coopMaxDiscNote">Max AE discount for this tier: —</div>
     <div class="dr" style="flex-wrap:wrap;gap:4px">
       <label style="width:100%">Strategic / Competitive <span style="font-weight:400;color:#9ca3af">(per-SPED fees)</span></label>
       <input type="number" id="coopDiscS" value="0" min="0" max="15" step="0.5" placeholder="%" oninput="calcCoop()" style="width:60px">
@@ -870,7 +871,7 @@ h1{font-size:17px;font-weight:700;color:#111}
     <div class="pr"><span class="lbl">Annual SaaS (gross)</span><span class="val" id="saasGross">—</span></div>
     <div class="pr" id="bundleRow" style="display:none"><span class="lbl" id="bundleLbl">Bundle discount</span><span class="val" id="bundleVal" style="color:#dc2626">—</span></div>
     <div class="pr"><span class="lbl">Term discount (<span id="termPctLbl">0</span>%)</span><span class="val" id="termDiscVal" style="color:#dc2626">—</span></div>
-    <div class="pr"><span class="lbl">Strategic / competitive</span><span class="val" id="stratDiscVal" style="color:#dc2626">—</span></div>
+    <div class="pr"><span class="lbl" id="stratDiscLbl">Strategic / competitive</span><span class="val" id="stratDiscVal" style="color:#dc2626">—</span></div>
 
     <div class="pr"><span class="lbl">Early pay</span><span class="val" id="earlyDiscVal" style="color:#dc2626">—</span></div>
     <div class="dvd"></div>
@@ -1225,6 +1226,9 @@ function calc(){
   document.getElementById("termPctLbl").textContent=(termPct*100).toFixed(0)+"%";
   document.getElementById("termDiscVal").textContent=termDisc>0?"-"+fmt(termDisc):"—";
   document.getElementById("stratDiscVal").textContent=sDisc>0?"-"+fmt(sDisc):"—";
+  // Reset label for district mode (overwrites any co-op "Shared-Base policy" text)
+  const _sLblD = document.getElementById('stratDiscLbl');
+  if(_sLblD) _sLblD.textContent = 'Strategic / competitive';
   document.getElementById("coopDiscVal").textContent=cDisc>0?"-"+fmt(cDisc):"—";
   document.getElementById("earlyDiscVal").textContent=eDisc>0?"-"+fmt(eDisc):"—";
   document.getElementById("saasNetRow").textContent=fmt(saasNet);
@@ -1298,11 +1302,13 @@ function showCoopProposal(){
   const TERMS=`<div style="font-size:11px;color:#374151;line-height:1.8">
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem 2rem;margin-bottom:10px">
     <div><strong>Term:</strong> As set forth above; auto-renews annually unless cancelled</div>
-    <div><strong>Pricing Basis:</strong> Sum of member school IEP pricing; tier discount applies to base fee only</div>
+    <div><strong>Co-op Pricing Basis:</strong> Shared-Base Tier factor applied to combined district base at Floor; per-student charged at Floor across all member districts</div>
+    <div><strong>Contract Structure:</strong> One master agreement, one invoice, one renewal date for the co-op modules shown above</div>
+    <div><strong>À la Carte:</strong> Member districts may independently purchase other modules at the co-op discount; each district is billed separately by K12 Plus</div>
     <div><strong>Payment:</strong> Per invoice schedule; net terms apply</div>
-    <div><strong>Data Privacy:</strong> FERPA/COPPA/IDEA compliant; Co-op retains data ownership</div>
-    <div><strong>Member Coverage:</strong> Pricing covers listed member schools; additions require amendment</div>
-    <div><strong>Implementation:</strong> Coordinated onboarding and training across all member schools</div>
+    <div><strong>Data Privacy:</strong> FERPA/COPPA/IDEA compliant; co-op and districts retain data ownership</div>
+    <div><strong>Member Coverage:</strong> Pricing covers listed member districts; additions handled by formula per added district</div>
+    <div><strong>Implementation:</strong> Coordinated onboarding and training across all member districts; train-the-trainer model</div>
   </div>
   <div style="color:#6b7280;font-style:italic;border-top:1px solid #e5e7eb;padding-top:8px;margin-top:4px">This proposal summarizes key business terms only. Complete terms and conditions are governed by the K12 Plus Master Service Agreement (MSA) and Data Privacy Agreement (DPA), provided separately for execution alongside this order.</div>
 </div>`;
@@ -1337,20 +1343,29 @@ function showCoopProposal(){
     </div>
   </div>
 
-  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px">
-    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:0.75rem 1rem">
-      <div style="font-size:10px;text-transform:uppercase;color:#9ca3af;letter-spacing:0.06em;margin-bottom:4px">Co-op Tier</div>
-      <div style="font-size:15px;font-weight:700;color:#1a56db">${co.tier}</div>
+  ${(()=>{
+    const nDist = memberSchools.length || co.member_schools || 0;
+    const sb = (typeof sharedBaseTier==='function') ? sharedBaseTier(nDist) : {tier:'—', factor:1};
+    const sbOn = !!(document.getElementById('sharedBaseOn')||{}).checked;
+    return `<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:10px">
+    <div style="background:#fdf4ff;border:1px solid #e9d5ff;border-radius:8px;padding:0.75rem 1rem">
+      <div style="font-size:10px;text-transform:uppercase;color:#9ca3af;letter-spacing:0.06em;margin-bottom:4px">Shared-Base Tier</div>
+      <div style="font-size:15px;font-weight:700;color:#7e22ce">${sbOn ? sb.tier : 'Off'}</div>
     </div>
     <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:0.75rem 1rem">
-      <div style="font-size:10px;text-transform:uppercase;color:#9ca3af;letter-spacing:0.06em;margin-bottom:4px">Member Schools</div>
-      <div style="font-size:15px;font-weight:700;color:#111">${co.member_schools}</div>
+      <div style="font-size:10px;text-transform:uppercase;color:#9ca3af;letter-spacing:0.06em;margin-bottom:4px">Member Districts</div>
+      <div style="font-size:15px;font-weight:700;color:#111">${nDist}</div>
+    </div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:0.75rem 1rem">
+      <div style="font-size:10px;text-transform:uppercase;color:#9ca3af;letter-spacing:0.06em;margin-bottom:4px">Base Factor</div>
+      <div style="font-size:15px;font-weight:700;color:#111">${sbOn ? (sb.factor*100).toFixed(0)+'%' : '—'}</div>
     </div>
     <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:0.75rem 1rem">
       <div style="font-size:10px;text-transform:uppercase;color:#9ca3af;letter-spacing:0.06em;margin-bottom:4px">Term</div>
       <div style="font-size:15px;font-weight:700;color:#111">${s.term} Year${s.term==='1'?'':'s'}</div>
     </div>
-  </div>
+  </div>`;
+  })()}
 
   <div style="display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:10px;margin-bottom:1.5rem">
     <div style="border:1px solid #bfdbfe;border-radius:8px;padding:0.85rem 1rem;background:#eff6ff">
@@ -1424,23 +1439,117 @@ function showCoopProposal(){
     </div>
   </div>\`;
   })() : ''}
-  <div style="margin-bottom:1.25rem">
-    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#111;margin-bottom:7px">Recurring Annual Fees</div>
-    <table style="width:100%;border-collapse:collapse;font-size:12px">
-      <thead><tr style="background:#f9fafb"><th style="${th}">Item</th><th style="${th};text-align:center">SPED Students</th><th style="${th}">Billing</th><th style="${thr}">Annual Price</th></tr></thead>
-      <tbody>${annualRow}${_coopCustomAnn}</tbody>
-      <tfoot><tr><td colspan="3" style="padding:7px 10px;border-top:1px solid #e5e7eb;font-weight:700">Annual Total (net)</td><td style="padding:7px 10px;border-top:1px solid #e5e7eb;text-align:right;font-weight:700;color:#1a56db;font-size:13px">${fmt(s.annualArr+_ctC.annual)}</td></tr></tfoot>
-    </table>
-  </div>
-
-  <div style="margin-bottom:1.25rem">
-    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#111;margin-bottom:7px">Pricing Notes</div>
-    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:0.75rem 1rem;font-size:12px;color:#374151">
-      Base fee: <strong>${fmt(s.base)}</strong> &nbsp;|&nbsp; Per-SPED fee: <strong>${fmt(s.perStu)}</strong> &nbsp;|&nbsp; Gross: <strong>${fmt(s.gross)}</strong><br>
-      Tier discount (<strong>${(s.totalBaseDisc*100).toFixed(1)}%</strong>) applied to base fee only. Per-student fee charged at full rate.<br>
-      Discounted base: <strong>${fmt(discBase)}</strong> + Per-SPED: <strong>${fmt(s.perStu)}</strong> = Net ARR: <strong>${fmt(s.annualArr)}</strong>
+  ${(()=>{
+    const coopMods = (typeof coopSelectedPillars==='function') ? coopSelectedPillars() : ['IEP'];
+    const modLabel = coopMods.join(' + ');
+    const sumFloorBaseForMod = (mod) => memberSchools.reduce((a,sch)=>a+memberPillarBase(sch,'Floor',mod),0);
+    const sumFloorPerStuForMod = (mod) => memberSchools.reduce((a,sch)=>a+memberPillarCount(sch,mod)*memberPillarRate(sch,'Floor',mod),0);
+    let baseFloor=0, perStuFloor=0;
+    for(const m of coopMods){ baseFloor += sumFloorBaseForMod(m); perStuFloor += sumFloorPerStuForMod(m); }
+    const nDist = memberSchools.length || co.member_schools || 0;
+    const sb = (typeof sharedBaseTier==='function') ? sharedBaseTier(nDist) : {tier:'—', factor:1};
+    const sbOn = !!(document.getElementById('sharedBaseOn')||{}).checked;
+    const factor = sbOn ? sb.factor : 1;
+    const sharedBase = baseFloor * factor;
+    const coopAnnual = sharedBase + perStuFloor;
+    const totalSped = memberSchools.reduce((a,sch)=>a+(sch.sped||0),0);
+    return `<div style="margin-bottom:1.25rem">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#7e22ce;margin-bottom:7px">Co-op Agreement — ${modLabel}</div>
+      <div style="background:#fdf4ff;border:1px solid #e9d5ff;border-radius:8px;padding:0.9rem 1.1rem;font-size:12px;color:#374151;line-height:1.9">
+        <div style="margin-bottom:8px"><strong>${co.name}</strong> contracts as one buyer for ${modLabel}. The combined district base fees are consolidated under a single shared-base agreement. Per-student fees are charged at Floor across all ${nDist} member districts. Mobile is included for each member district at no additional charge beyond the amounts shown. Member districts may separately purchase other modules à la carte at the co-op discount (see following section).</div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:8px">
+          <tbody>
+            <tr><td style="padding:5px 10px">Combined district base (${modLabel}) at Floor</td><td style="padding:5px 10px;text-align:right">${fmt(baseFloor)}</td></tr>
+            <tr><td style="padding:5px 10px">× Shared-Base Tier Factor${sbOn?` (${sb.tier}, ${(factor*100).toFixed(0)}%)`:' (off — no co-op discount)'}</td><td style="padding:5px 10px;text-align:right">${(factor*100).toFixed(0)}%</td></tr>
+            <tr style="background:#f3e8ff"><td style="padding:5px 10px;font-weight:700">= Shared Co-op Base</td><td style="padding:5px 10px;text-align:right;font-weight:700;color:#7e22ce">${fmt(sharedBase)}</td></tr>
+            <tr><td style="padding:5px 10px">+ Per-student at Floor (${totalSped.toLocaleString()} SPED × district rates)</td><td style="padding:5px 10px;text-align:right">${fmt(perStuFloor)}</td></tr>
+            <tr style="background:#f3e8ff;border-top:2px solid #e9d5ff"><td style="padding:7px 10px;font-weight:700">= Annual Co-op Agreement Fee</td><td style="padding:7px 10px;text-align:right;font-weight:700;color:#7e22ce;font-size:14px">${fmt(coopAnnual)}</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
-  </div>
+
+    <!-- Per-district IEP cost share (internal allocation guide for the co-op) -->
+    <div style="margin-bottom:1.25rem">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#111;margin-bottom:7px">Co-op Cost Share by Member District <span style="font-weight:400;font-size:10px;color:#6b7280;text-transform:none;letter-spacing:0">(internal allocation guide — K12 Plus invoices the co-op, not individual districts)</span></div>
+      <table style="width:100%;border-collapse:collapse;font-size:11px">
+        <thead><tr style="background:#f9fafb">
+          <th style="${th}">District</th>
+          <th style="${thr}">SPED Students</th>
+          <th style="${thr}">% of Co-op Total</th>
+          <th style="${thr}">Cost Share (Annual)</th>
+        </tr></thead>
+        <tbody>
+          ${memberSchools.map(sch=>{
+            const pct = totalSped>0 ? (sch.sped||0)/totalSped : 0;
+            const share = coopAnnual * pct;
+            return `<tr>
+              <td style="padding:5px 10px;border-bottom:1px solid #f3f4f6">${sch.name}</td>
+              <td style="padding:5px 10px;border-bottom:1px solid #f3f4f6;text-align:right">${(sch.sped||0).toLocaleString()}</td>
+              <td style="padding:5px 10px;border-bottom:1px solid #f3f4f6;text-align:right">${(pct*100).toFixed(1)}%</td>
+              <td style="padding:5px 10px;border-bottom:1px solid #f3f4f6;text-align:right;font-weight:600">${fmt(share)}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+        <tfoot><tr style="background:#f9fafb"><td style="padding:7px 10px;font-weight:700">TOTAL</td><td style="padding:7px 10px;text-align:right;font-weight:700">${totalSped.toLocaleString()}</td><td style="padding:7px 10px;text-align:right;font-weight:700">100.0%</td><td style="padding:7px 10px;text-align:right;font-weight:700;color:#7e22ce">${fmt(coopAnnual)}</td></tr></tfoot>
+      </table>
+    </div>
+
+    ${(()=>{
+      const mods = (typeof alaCarteSelectedMods==='function') ? alaCarteSelectedMods() : [];
+      if(!mods.length) return '';
+      const discPct = (parseFloat(document.getElementById('alaCarteDisc')?.value) || 20) / 100;
+      const pLabel = {RTI:'RTI / MTSS','504':'504 Plans',LPAC:'LPAC / EL'};
+      let totals = {}; mods.forEach(m=>totals[m]={list:0,coop:0,save:0});
+      let grandDist = 0;
+      const rows = memberSchools.map(sch=>{
+        const t = memberTier(sch);
+        let row = `<tr><td style="padding:5px 8px;border-bottom:1px solid #f3f4f6">${sch.name}</td><td style="padding:5px 8px;border-bottom:1px solid #f3f4f6;text-align:center">${t}</td>`;
+        let distTot=0;
+        for(const m of mods){
+          const listBase = (P[t]||P['T2'])['List'][m][0];
+          const listRate = (P[t]||P['T2'])['List'][m][1];
+          const cnt = memberPillarCount(sch, m);
+          const listTot = listBase + listRate*cnt;
+          const coopTot = listTot * (1-discPct);
+          const save = listTot - coopTot;
+          totals[m].list+=listTot; totals[m].coop+=coopTot; totals[m].save+=save;
+          distTot += coopTot;
+          row += `<td style="padding:5px 8px;border-bottom:1px solid #f3f4f6;text-align:right">${fmt(listTot)}</td>`;
+          row += `<td style="padding:5px 8px;border-bottom:1px solid #f3f4f6;text-align:right;color:#7e22ce;font-weight:700">${fmt(coopTot)}</td>`;
+          row += `<td style="padding:5px 8px;border-bottom:1px solid #f3f4f6;text-align:right;color:#15803d">${fmt(save)}</td>`;
+        }
+        grandDist += distTot;
+        row += `<td style="padding:5px 8px;border-bottom:1px solid #f3f4f6;text-align:right;color:#7e22ce;font-weight:700">${fmt(distTot)}</td></tr>`;
+        return row;
+      }).join('');
+      let headCells = '';
+      for(const m of mods){
+        headCells += `<th style="${thr}">${pLabel[m]||m}<br>List</th><th style="${thr}">${pLabel[m]||m}<br>Co-op (${(discPct*100).toFixed(0)}% off)</th><th style="${thr}">Save</th>`;
+      }
+      let footCells = '';
+      for(const m of mods){
+        footCells += `<td style="padding:7px 8px;text-align:right;font-weight:700">${fmt(totals[m].list)}</td><td style="padding:7px 8px;text-align:right;font-weight:700;color:#7e22ce">${fmt(totals[m].coop)}</td><td style="padding:7px 8px;text-align:right;font-weight:700;color:#15803d">${fmt(totals[m].save)}</td>`;
+      }
+      return `<div style="margin-bottom:1.25rem">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#7e22ce;margin-bottom:7px">À la Carte Member District Pricing <span style="font-weight:400;font-size:10px;color:#6b7280;text-transform:none;letter-spacing:0">(each member district purchases individually from K12 Plus at the co-op discount; billed per district, not through the co-op agreement)</span></div>
+        <table style="width:100%;border-collapse:collapse;font-size:11px">
+          <thead><tr style="background:#f3e8ff"><th style="${th}">District</th><th style="${th};text-align:center">Tier</th>${headCells}<th style="${thr}">District Total</th></tr></thead>
+          <tbody>${rows}</tbody>
+          <tfoot><tr style="background:#f9fafb"><td style="padding:7px 8px;font-weight:700" colspan="2">TOTAL (${memberSchools.length} districts)</td>${footCells}<td style="padding:7px 8px;text-align:right;font-weight:700;color:#7e22ce">${fmt(grandDist)}</td></tr></tfoot>
+        </table>
+        <div style="font-size:10px;color:#6b7280;margin-top:4px;font-style:italic">Member districts may buy any combination — any single module, any mix. Mobile is comped for all co-op member districts. Pricing above does not include travel.</div>
+      </div>`;
+    })()}`;
+  })()}
+
+  ${_coopCustomAnn ? `<div style="margin-bottom:1.25rem">
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#111;margin-bottom:7px">Additional Services &amp; Integrations (Recurring)</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px">
+      <thead><tr style="background:#f9fafb"><th style="${th}">Item</th><th style="${th};text-align:center">Qty</th><th style="${th}">Billing</th><th style="${thr}">Annual Price</th></tr></thead>
+      <tbody>${_coopCustomAnn}</tbody>
+    </table>
+  </div>` : ''}
 
   <div style="margin-bottom:1.25rem">
     <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#111;margin-bottom:7px">One-Time Fees</div>
@@ -1451,14 +1560,15 @@ function showCoopProposal(){
     </table>
   </div>
 
-  <div style="margin-bottom:1.25rem">
-    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#111;margin-bottom:7px">Discount Summary</div>
+  ${(s.termDiscAmt>0 || s.aeDiscAmt>0 || _ctDisc.discAnnual>0 || _ctDisc.discOnetime>0) ? `<div style="margin-bottom:1.25rem">
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#111;margin-bottom:7px">Additional Discounts Applied</div>
+    <div style="font-size:10px;color:#6b7280;margin-bottom:5px;font-style:italic">Beyond the Shared-Base Tier factor applied above.</div>
     <table style="width:100%;border-collapse:collapse;font-size:12px">
       <thead><tr style="background:#f9fafb"><th style="${th}">Discount Type</th><th style="${thr}">Rate</th><th style="${thr}">Amount</th></tr></thead>
       <tbody>${discRows}</tbody>
-      <tfoot><tr><td colspan="2" style="padding:7px 10px;border-top:1px solid #e5e7eb;font-weight:700">Total Discounts</td><td style="padding:7px 10px;border-top:1px solid #e5e7eb;text-align:right;font-weight:700;color:#dc2626;font-size:13px">${fmt(s.aeDiscAmt+s.termDiscAmt+_ctDisc.discAnnual+_ctDisc.discOnetime)}</td></tr></tfoot>
+      <tfoot><tr><td colspan="2" style="padding:7px 10px;border-top:1px solid #e5e7eb;font-weight:700">Total Additional Discounts</td><td style="padding:7px 10px;border-top:1px solid #e5e7eb;text-align:right;font-weight:700;color:#dc2626;font-size:13px">${fmt(s.termDiscAmt+_ctDisc.discAnnual+_ctDisc.discOnetime)}</td></tr></tfoot>
     </table>
-  </div>
+  </div>` : ''}
 
   ${comments?`<div style="margin-bottom:1.25rem;background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:0.75rem 1rem"><div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#92400e;margin-bottom:3px">Notes</div><div style="font-size:12px;color:#78350f">${comments}</div></div>`:''}
 
@@ -1879,7 +1989,10 @@ function calcCoop(){
   document.getElementById('approvalBadge').textContent = _badgeText;
   document.getElementById('approvalBadge').className='al '+(_needsApproval?'a':'g');
   document.getElementById('mainTitle').textContent=co.name+' — Co-op Quote';
-  document.getElementById('mainSub').textContent=co.tier+' · '+rc+' · '+term+' Year'+(term==='1'?'':'s')+' · '+coopSelectedPillars().join('+')+' · '+memberSchools.length+' schools';
+  // Subtitle: show Shared-Base tier (new policy), not the legacy C-tier
+  const _subSb = (typeof sharedBaseTier==='function' && _sbOn) ? sharedBaseTier(memberSchools.length||(co.member_schools||0)) : null;
+  const _subTierLbl = _subSb ? _subSb.tier : (co.tier + ' (legacy)');
+  document.getElementById('mainSub').textContent=_subTierLbl+' · '+rc+' · '+term+' Year'+(term==='1'?'':'s')+' · '+coopSelectedPillars().join('+')+' · '+memberSchools.length+' schools';
   document.getElementById('annualSaaS').textContent=fmt(annualArr+_ctLiveC.annual);
   document.getElementById('year1Total').textContent=fmt(year1);
   document.getElementById('totalDisc').textContent=fmt(totalDiscAmt);
@@ -1914,6 +2027,18 @@ function calcCoop(){
   document.getElementById('mobileAnnualVal').textContent=mobileTotal>0?fmt(mobileTotal)+' (included above)':'—';
   document.getElementById('earlyDiscVal').textContent=coopEDisc>0?'-'+fmt(coopEDisc):'—';
   document.getElementById('stratDiscVal').textContent=(aeDiscAmt+coopSDisc+coopBDiscAmt)>0?'-'+fmt(aeDiscAmt+coopSDisc+coopBDiscAmt):'—';
+  // Relabel the discount line for co-op mode: when Shared-Base is on, this is policy, not strategic
+  const _stratLbl = document.getElementById('stratDiscLbl');
+  if(_stratLbl){
+    if(_sbOn && _sharedBaseApproved){
+      const _lblSb = sharedBaseTier(memberSchools.length||(co.member_schools||0));
+      _stratLbl.textContent = 'Shared-Base policy ('+_lblSb.tier+', '+(_lblSb.factor*100).toFixed(0)+'%)';
+    } else if(_sbOn){
+      _stratLbl.textContent = 'Shared-Base override';
+    } else {
+      _stratLbl.textContent = 'Base fee discount';
+    }
+  }
   const _coopAnnualNet=annualArr+_ctLiveC.annual;
   document.getElementById('annualTotalNet').textContent=fmt(_coopAnnualNet);
   const _coopMonthly=_coopAnnualNet/12;
@@ -2268,6 +2393,15 @@ function applySharedBase(){
     if(discEl){ discEl.disabled = false; discEl.style.background='#fffbeb'; }
     if(discDollarEl){ discDollarEl.disabled = false; discDollarEl.style.background='#fffbeb'; }
   }
+
+  // Hide legacy C-tier UI elements when Shared-Base is on — single source of truth for the rep
+  const tierRow = document.getElementById('coopTierRow');
+  const maxDiscRow = document.getElementById('coopMaxDiscRow');
+  const maxDiscNote = document.getElementById('coopMaxDiscNote');
+  if(tierRow)    tierRow.style.display    = on ? 'none' : 'flex';
+  if(maxDiscRow) maxDiscRow.style.display = on ? 'none' : 'flex';
+  if(maxDiscNote) maxDiscNote.style.display = on ? 'none' : 'block';
+
   if(typeof calcCoop==='function') calcCoop();
 }
 
@@ -5339,14 +5473,14 @@ function fillPanel(mode,deal,renewAnnual){
   if(mode==="district"){ (deal.pillars||[]).forEach(function(p){ if(p.months<12){ var save=Math.round(((p.net||0)-(p.netPro||0))*100)/100; proMods.push({k:(p.key==="P504"?"504":p.key),mo:p.months,amt:p.netPro||0,save:save}); } }); }
   else if(mode==="coop" && deal.coop && deal.coop.months<12){ var savec=Math.round(((deal.coop.annualArr||0)-(deal.coop.prorated||0))*100)/100; proMods.push({k:"IEP",mo:deal.coop.months,amt:deal.coop.prorated||0,save:savec}); }
   var isPro=proMods.length>0;
-  var y1tile=document.getElementById("year1Total"); if(y1tile) y1tile.textContent=money(y1);
+  var y1tile=document.getElementById("year1Total"); if(y1tile) y1tile.textContent=isPro?money(y1):fmt(y1);
   if(mode==="district"){ // the annual figures use the same discounted mobile fee as the proposal
     var an=deal.totals.annualNet||0, S=function(i,v){var e=document.getElementById(i); if(e) e.textContent=fmt(v);};
     S("annualSaaS",an); S("annualTotalNet",an); S("monthlyRecurring",an/12); S("monthlyBreakdown",an/12);
     if(deal.mobile.annualFull>0) S("mobileAnnualVal",deal.mobile.annualFull*(1-(deal.mobile.discountOn?deal.effRate:0)));
   }
-  var y1b=document.getElementById("year1TotalBottom"); if(y1b) y1b.textContent=money(y1);
-  var otTile=document.getElementById("oneTimeFeesTop"); if(otTile) otTile.textContent=money(one);
+  var y1b=document.getElementById("year1TotalBottom"); if(y1b) y1b.textContent=isPro?money(y1):fmt(y1);
+  var otTile=document.getElementById("oneTimeFeesTop"); if(otTile) otTile.textContent=isPro?money(one):fmt(one);
   var box=document.getElementById("proBox");
   box.style.border=isPro?"2px solid #f59e0b":"2px solid #86efac";
   box.style.background=isPro?"#fffbeb":"#f0fdf4";
